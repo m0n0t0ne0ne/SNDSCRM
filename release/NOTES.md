@@ -1,4 +1,4 @@
-- **No more silent playback after an ad break:** if the hidden player stays muted once the break is over, the app now unmutes it. Before, a song could play and its progress bar move with no sound.
+- **Similar songs keep playing after a playlist ends:** the playlist should no longer start over after one or two similar songs. If Spotify still starts it over, the app plays the last similar song's radio instead.
 
 **Install:** download `SoundScream.apk` and install it over your current copy. It's built for arm64 phones.
 
