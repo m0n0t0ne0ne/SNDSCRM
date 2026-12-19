@@ -29,6 +29,9 @@ Releases are arm64 only and R8-shrunk (`-PoverDev -Pabis=arm64-v8a :app:assemble
   the recent apps sets `closed_by_user`, makes the media session inactive and returns no
   resumption root, so media widgets drop the last song. Opening the app or playing clears it.
   Re-check this when porting upstream changes to that file.
+- SoundScream change to the engine (`api-spotify/.../AutoplayRules.kt`, used by `SpotifyPlayer.kt`):
+  a song autoplay brought is replayed alone, never in the list that ended, and if the list still
+  starts over, the last song's radio plays. Re-check this when porting upstream changes.
 - Swipe back on the mini player or the full player's cover always goes to the song before.
 
 ## Porting from upstream

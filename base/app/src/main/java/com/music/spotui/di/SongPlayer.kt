@@ -1598,8 +1598,8 @@ object SongPlayer {
         Log.d(TAG, "skips landed on $lastPageUri, not ${t.name}: playing it (${queueTag()})")
         app.myspoti.host.android.Logbook.log("skips landed on another song than ${t.name}: it is played by name")
         // In the order it was played in (a sorted list, a smart shuffle), and a song the user
-        // queued is not in the list: asking for it there would restart the list.
-        if (t.provider == "queue") return@Runnable
+        // queued (or autoplay brought) is not in the list: asking for it there would restart the list.
+        if (t.provider == "queue" || t.provider == "autoplay") return@Runnable
         val order = playedOrder?.takeIf { it.first == burstContext }?.second
         transport { if (seq == burstSeq && tap == tapSeq) api.player.play(burstContext, t.uri, order = order) }
     }

@@ -65,7 +65,7 @@ class SpotifyApi(
     override val devices = SpotifyDevices(bridge)
     override val jam = SpotifyJam(bridge, this.http)
 
-    init { player.inJam = { jam.member }; player.inJamSession = { jam.session.value != null } }
+    init { player.inJam = { jam.member }; player.inJamSession = { jam.session.value != null }; player.radioOf = extras::radio }
     override val blends = SpotifyBlends(this.http)
     override val recents = SpotifyRecents(gql)
 

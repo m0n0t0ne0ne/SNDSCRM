@@ -52,6 +52,12 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
     var inJam: () -> Boolean = { false }
     /** Whether this account is in a Jam at all (host or member): a Jam's list is only played then. */
     var inJamSession: () -> Boolean = { false }
+    /** The song radio (a playlist uri) of a song, to go on from when autoplay ran out; null when there is none. */
+    var radioOf: suspend (Uri) -> Uri? = { null }
+    private val autoplay = AutoplayRules()
+    /** The user's last pick or step back, and last Next (see [afterAutoplay]). */
+    @Volatile private var userPickAt = 0L
+    @Volatile private var userNextAt = 0L
 
     private val _state = MutableStateFlow<PlayerState?>(null)
     override val state: StateFlow<PlayerState?> = _state
@@ -289,7 +295,10 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
             bridge.events.collect { (type, payload) ->
                 when (type) {
                     "state" -> onState(playerState(payload))
-                    "queue" -> queue(payload)?.let { q -> _queue.value = q.copy(nextUp = q.nextUp.filter { it.kind != ItemKind.AD }) }
+                    "queue" -> queue(payload)?.let { q ->
+                        autoplay.note(_state.value?.contextUri, q.nextUp)
+                        _queue.value = q.copy(nextUp = q.nextUp.filter { it.kind != ItemKind.AD })
+                    }
                     "refused" -> onRefused(
                         late = ((payload as? JsonObject)?.get("late") as? kotlinx.serialization.json.JsonPrimitive)?.booleanOrNull == true,
                         kind = ((payload as? JsonObject)?.get("kind") as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull,
@@ -1465,6 +1474,29 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
         }
     }
 
+    /**
+     * The similar songs ran out and the page started the list over (reported, also upstream #135):
+     * the song radio of the last one plays instead. Only when that song ended or was skipped with
+     * Next; a song of the list the user picked, or went back to, stays.
+     */
+    private fun afterAutoplay(before: PlayerState?, s: PlayerState?) {
+        if (!autoplay.startedOver(before, s) || (wantedRepeat ?: Repeat.OFF) != Repeat.OFF) return
+        if (pausedByUser || remoteActive || mirroring || ownReload || !bridge.ready.value || playbackHeld()) return
+        val last = before?.item ?: return
+        val now = System.currentTimeMillis()
+        val ended = last.durationMs > 0 && before.positionAt(now) >= last.durationMs - AutoplayRules.END_MS
+        if (now - userPickAt < AutoplayRules.MOVE_MS || (!ended && now - userNextAt > AutoplayRules.MOVE_MS)) return
+        val movedAt = userMoveAt
+        bridge.logger?.invoke("autoplay ran out after ${last.name}, the list started over: its song radio instead")
+        scope.launch {
+            val radio = withTimeoutOrNull(AutoplayRules.RADIO_WAIT_MS) { runCatching { radioOf(last.uri) }.getOrNull() }
+            if (userMoveAt != movedAt || pausedByUser) return@launch
+            // The radio's first song is the one it was asked for, just heard.
+            runCatching { if (radio != null) playNow(radio, index = 1, origin = "song radio") else playNow(last.uri, origin = "after autoplay") }
+                .onFailure { bridge.logger?.invoke("song radio not played: ${it.message}") }
+        }
+    }
+
     private fun onState(s: PlayerState?) {
         stateSeq++
         // Another song than the one a crossfade is fading out: the ramp up, at once (the
@@ -1603,6 +1635,8 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
         // Another song: the stall was the last one's (the watcher judges this one on its next tick).
         if (s?.item?.uri != lastTrackState?.item?.uri) _stalled.value = false
         noteTrackChange(lastTrackState, s, adJustEnded)
+        autoplay.note(s?.contextUri, listOf(s?.item, s?.next))
+        afterAutoplay(repeatBefore, s)
         val shown = s?.let { followRepeat(it, repeatBefore) }
         lastTrackState = shown
         _state.value = shown
@@ -1983,6 +2017,7 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
     /** [play], from the user or from a pick of theirs played again here; [origin] for the log. */
     private suspend fun playAsked(contextUri: Uri, trackUri: Uri?, index: Int?, positionMs: Long?, order: List<Uri>?, origin: String) {
         userMoveAt = System.currentTimeMillis()
+        userPickAt = userMoveAt
         onwardAfterPausedAd = null
         pickAfterPause = null
         // The ad due after the song that played before: a new play brings its own queue, and the
@@ -2037,6 +2072,12 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
         if (contextUri.startsWith(JAM_LIST_PREFIX) && trackUri != null && !inJamSession()) {
             bridge.logger?.invoke("play: the Jam's list $contextUri is over (no Jam now): the song plays alone")
             return playNow(trackUri, positionMs = positionMs, refusable = refusable, origin = origin)
+        }
+        // A similar song autoplay brought is not in the list: asked for there, the list starts over.
+        // Not the user's own pick, which comes from the list.
+        if (trackUri != null && !refusable && autoplay.playsAlone(contextUri, trackUri, order)) {
+            bridge.logger?.invoke("play ($origin): $trackUri is not in $contextUri (autoplay), played alone")
+            return playNow(trackUri, positionMs = positionMs, origin = origin)
         }
         // A new song picked (or the intent itself played): any earlier skip is over.
         if (trackUri == null || trackUri != liveIntent()?.item?.uri) intent = null
@@ -2254,6 +2295,7 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
         pickBeforeAd = null
         pickAfterReload = null
         userMoveAt = System.currentTimeMillis()
+        userNextAt = userMoveAt
         userPlays()
         adRestore?.cancel()
         if (skipsHeld) { stepIntent(1); return }
@@ -2318,6 +2360,7 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
         pickBeforeAd = null
         pickAfterReload = null
         userMoveAt = System.currentTimeMillis()
+        userPickAt = userMoveAt
         userPlays()
         adRestore?.cancel()
         if (skipsHeld) { stepIntent(-1); return }
@@ -2480,6 +2523,7 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
     private suspend fun skipToNow(item: NowPlaying) {
         pausedByUser = false
         userMoveAt = System.currentTimeMillis()
+        userPickAt = userMoveAt
         userPlays()
         adRestore?.cancel()
         pickBeforeAd = null
