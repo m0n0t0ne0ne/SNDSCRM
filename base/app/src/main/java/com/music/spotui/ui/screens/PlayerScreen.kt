@@ -83,7 +83,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.music.spotui.ui.components.SeamIcons
-import com.music.spotui.ui.components.melt
+import com.music.spotui.ui.components.dissolving
+import com.music.spotui.ui.components.reflected
 import com.music.spotui.ui.components.pressable
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.graphicsLayer
@@ -213,7 +214,7 @@ fun PlayerScreen(navController: NavController) {
     }
 
 
-    // The player is one flat colour, the cover's own (the bottom bar's too), and the cover melts into it.
+    // The cover's own colour (the bottom bar's too), until the cover's reflection is there.
     var fieldTarget by remember { mutableStateOf(Palette.cachedField(songCoverUri) ?: com.music.spotui.ui.theme.Seam.field) }
     LaunchedEffect(songCoverUri) {
         if (songCoverUri.isNotBlank()) Palette().extractFieldFromCover(context, songCoverUri) { fieldTarget = it }
@@ -290,24 +291,45 @@ LaunchedEffect(Unit) { SongPlayer.refreshLikedIfStale() }
         // The window's height (the inner constraints below shadow `maxHeight`) and the status
         // bar's, to size the page item itself: a LazyColumn item cannot ask for "parent minus x".
         val pageHeight = maxHeight
-        // On the flat colour, its own ink: the target's, so it flips once instead of passing through grey.
-        val colors = com.music.spotui.ui.theme.SeamColors(field, com.music.spotui.ui.theme.inkOn(fieldTarget))
-        // The system's icons follow that ink once the player covers the screen, whatever the page
+        val navBottom = androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val wide = maxWidth > 600.dp && maxWidth > maxHeight
+        val contentWidth = if (wide) maxWidth.coerceAtMost(520.dp) else maxWidth
+        // The cover fills the top of the screen, down to the title where there is room: a little
+        // taller than wide, so it loses a strip on each side. A short screen lets the title lie on
+        // its dissolved foot rather than shrink it.
+        val artWidth = if (wide) contentWidth else maxWidth
+        val narrowArt = artWidth < maxWidth
+        val artHeight = minOf(
+            artWidth * 1.32f, maxOf(maxHeight - PLAYER_CONTROLS_DP.dp - navBottom, minOf(artWidth, maxHeight * .58f)))
+        // Under the cover, its own colours upside down.
+        val reflection = com.music.spotui.ui.components.rememberReflection(
+            cover = songCoverUri, next = np.next?.coverUri,
+            artAspect = artHeight / artWidth, pageAspect = maxHeight / maxWidth, seam = (artHeight / maxHeight).coerceIn(.1f, 1f))
+        // One ink on it, and one for the header, which is on the cover's top.
+        val colors = com.music.spotui.ui.theme.SeamColors(reflection?.field ?: field, reflection?.ink ?: com.music.spotui.ui.theme.inkOn(fieldTarget))
+        val topInk = reflection?.topInk ?: colors.ink
+        // The system's icons follow those inks once the player covers the screen, whatever the page
         // under it asked for.
         val darkIcons = colors.ink != Color.White
-        androidx.compose.runtime.DisposableEffect(settled, darkIcons) {
-            com.music.spotui.ui.theme.Seam.playerStatusIcons = if (settled) darkIcons else null
+        val darkTopIcons = topInk != Color.White
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        androidx.compose.runtime.DisposableEffect(settled, darkIcons, darkTopIcons) {
+            com.music.spotui.ui.theme.Seam.playerStatusIcons = if (settled) darkTopIcons else null
             com.music.spotui.ui.theme.Seam.playerNavIcons = if (settled) darkIcons else null
             onDispose {
                 com.music.spotui.ui.theme.Seam.playerStatusIcons = null
                 com.music.spotui.ui.theme.Seam.playerNavIcons = null
             }
         }
-        val navBottom = androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         // The content comes in after the sheet's background (see PlayerOverlay).
         val reveal = com.music.spotui.ui.navigation.LocalPlayerReveal.current
         val revealShift = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.toPx() }
+        val pagePx = with(androidx.compose.ui.platform.LocalDensity.current) { pageHeight.toPx() }
+        Box(Modifier.fillMaxSize().reflected(reflection) {
+            if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else pagePx
+        })
         androidx.compose.foundation.lazy.LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer { val r = reveal(); alpha = r; translationY = (1f - r) * revealShift }
@@ -322,15 +344,6 @@ LaunchedEffect(Unit) { SongPlayer.refreshLikedIfStale() }
             modifier = Modifier.height(pageHeight.coerceAtLeast(300.dp)).fillMaxWidth(),
             contentAlignment = Alignment.TopCenter,
         ) {
-        val wide = maxWidth > 600.dp && maxWidth > maxHeight
-        val contentWidth = if (wide) maxWidth.coerceAtMost(520.dp) else maxWidth
-        // The cover fills the top of the screen, down to the title where there is room: a little
-        // taller than wide, so it loses a strip on each side. A short screen lets the title lie on
-        // its dissolved foot rather than shrink it.
-        val artWidth = if (wide) contentWidth else maxWidth
-        val narrowArt = artWidth < maxWidth
-        val artHeight = minOf(
-            artWidth * 1.32f, maxOf(maxHeight - PLAYER_CONTROLS_DP.dp - navBottom, minOf(artWidth, maxHeight * .58f)))
         // A clear upward drag on the artwork opens the lyrics (observed on the initial pass, never
         // consumed, so the pager and the pull-to-close keep working).
         Box(modifier = Modifier.width(artWidth).height(artHeight).pointerInput(Unit) {
@@ -365,7 +378,7 @@ LaunchedEffect(Unit) { SongPlayer.refreshLikedIfStale() }
                 }
                 HorizontalPager(
                     state = artworkPagerState,
-                    modifier = Modifier.fillMaxSize().melt(field, sides = narrowArt),
+                    modifier = Modifier.fillMaxSize().dissolving(reflection?.topField ?: field, sides = narrowArt),
                 ) { page ->
                     val cover = when (page) {
                         0 -> np.prev?.coverUri
@@ -394,7 +407,7 @@ LaunchedEffect(Unit) { SongPlayer.refreshLikedIfStale() }
                 onMenuClick = { showMenu = true },
                 np = np,
                 fallbackName = playerViewModel.currentSongAlbum.value,
-                ink = colors.ink,
+                ink = topInk,
             )
             // Whatever height is left goes to the art above the title; the controls keep theirs.
             Spacer(Modifier.weight(1f))

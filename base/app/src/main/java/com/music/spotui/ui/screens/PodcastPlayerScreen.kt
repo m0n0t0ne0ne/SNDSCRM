@@ -66,7 +66,8 @@ import com.music.spotui.ui.components.speedLabel
 import com.music.spotui.ui.theme.AppAccent
 import com.music.spotui.ui.theme.AppBackground
 import androidx.compose.foundation.layout.navigationBarsPadding
-import com.music.spotui.ui.components.melt
+import com.music.spotui.ui.components.dissolving
+import com.music.spotui.ui.components.reflected
 import kotlinx.coroutines.launch
 
 /**
@@ -167,35 +168,42 @@ fun PodcastPlayerScreen(navController: NavController) {
         onDismiss = { showMenu = false },
     )
 
-    // One flat colour with the cover melting into it, like the music player.
+    // The cover over its own colours, like the music player.
     var fieldTarget by remember { mutableStateOf(com.music.spotui.di.Palette.cachedField(cover) ?: com.music.spotui.ui.theme.Seam.field) }
     LaunchedEffect(cover) {
         if (cover.isNotBlank()) com.music.spotui.di.Palette().extractFieldFromCover(context, cover) { fieldTarget = it }
     }
     val field by androidx.compose.animation.animateColorAsState(fieldTarget, androidx.compose.animation.core.tween(450), label = "field")
-    val colors = com.music.spotui.ui.theme.SeamColors(field, com.music.spotui.ui.theme.inkOn(fieldTarget))
-    val ink = colors.ink
-    val settled by com.music.spotui.ui.navigation.LocalPageSettled.current
-    val darkIcons = ink != Color.White
-    androidx.compose.runtime.DisposableEffect(settled, darkIcons) {
-        com.music.spotui.ui.theme.Seam.playerStatusIcons = if (settled) darkIcons else null
-        com.music.spotui.ui.theme.Seam.playerNavIcons = if (settled) darkIcons else null
-        onDispose {
-            com.music.spotui.ui.theme.Seam.playerStatusIcons = null
-            com.music.spotui.ui.theme.Seam.playerNavIcons = null
-        }
-    }
 
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(field), contentAlignment = Alignment.TopCenter) {
         val wide = maxWidth > 600.dp && maxWidth > maxHeight
         val artWidth = if (wide) minOf(maxWidth, 520.dp) else maxWidth
         val pageHeight = maxHeight
+        val artHeight = minOf(artWidth * 1.25f, pageHeight * .58f)
+        val reflection = com.music.spotui.ui.components.rememberReflection(
+            cover = cover, next = null, artAspect = artHeight / artWidth, pageAspect = maxHeight / maxWidth, seam = (artHeight / maxHeight).coerceIn(.1f, 1f))
+        val colors = com.music.spotui.ui.theme.SeamColors(reflection?.field ?: field, reflection?.ink ?: com.music.spotui.ui.theme.inkOn(fieldTarget))
+        val ink = colors.ink
+        // The header is on the cover's top: its own ink.
+        val topInk = reflection?.topInk ?: ink
+        val settled by com.music.spotui.ui.navigation.LocalPageSettled.current
+        val darkIcons = ink != Color.White
+        val darkTopIcons = topInk != Color.White
+        androidx.compose.runtime.DisposableEffect(settled, darkIcons, darkTopIcons) {
+            com.music.spotui.ui.theme.Seam.playerStatusIcons = if (settled) darkTopIcons else null
+            com.music.spotui.ui.theme.Seam.playerNavIcons = if (settled) darkIcons else null
+            onDispose {
+                com.music.spotui.ui.theme.Seam.playerStatusIcons = null
+                com.music.spotui.ui.theme.Seam.playerNavIcons = null
+            }
+        }
+        Box(Modifier.fillMaxSize().reflected(reflection))
         GlideImage(
             transition = CrossFade,
             model = cover,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.width(artWidth).height(minOf(artWidth * 1.25f, pageHeight * .58f)).melt(field, sides = artWidth < maxWidth),
+            modifier = Modifier.width(artWidth).height(artHeight).dissolving(reflection?.topField ?: field, sides = artWidth < maxWidth),
         )
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             // Top bar: down chevron, "playing from the podcast", the episode's own menu.
@@ -207,7 +215,7 @@ fun PodcastPlayerScreen(navController: NavController) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_down),
                     contentDescription = stringResource(R.string.a11y_close_player),
-                    tint = ink,
+                    tint = topInk,
                     modifier = Modifier.size(26.dp).clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -228,14 +236,14 @@ fun PodcastPlayerScreen(navController: NavController) {
                 ) {
                     Text(
                         stringResource(R.string.podcast_playing_from),
-                        color = colors.soft,
+                        color = topInk.copy(alpha = .84f),
                         fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         showName,
-                        color = ink,
+                        color = topInk,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -245,7 +253,7 @@ fun PodcastPlayerScreen(navController: NavController) {
                 Icon(
                     com.music.spotui.ui.components.SeamIcons.more,
                     contentDescription = stringResource(R.string.episode_options),
-                    tint = ink,
+                    tint = topInk,
                     modifier = Modifier.size(24.dp).pressable(0.9f) { showMenu = true },
                 )
             }

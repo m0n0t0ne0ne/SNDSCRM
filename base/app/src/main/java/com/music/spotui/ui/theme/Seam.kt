@@ -19,8 +19,8 @@ import com.music.spotui.di.Palette
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /*
- * Seam: the look is made from the playing cover. One flat colour taken from it (the field) fills the
- * player, with the cover melting into it; everything drawn on the field is one ink, black or white.
+ * Seam: the look is made from the playing cover. The player is the cover, dissolving into its own
+ * colours turned upside down (Reflection.kt); what is written there is one ink, black or white.
  * The bottom bar is frosted glass of the same colour, darker, over the page. The other pages are near-black with a
  * breath of it, and a bright accent of it.
  */
@@ -164,6 +164,7 @@ fun SeamFollowsCover() {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         snapshotFlow { Graph.currentSongState.coverUri.value }.distinctUntilChanged().collect { cover ->
+            com.music.spotui.ui.components.SmallCovers.load(context, cover)
             if (cover.isBlank()) Seam.show(Seam.IDLE)
             // A late answer for the song before is dropped.
             else Palette().extractFieldFromCover(context, cover) { if (Graph.currentSongState.coverUri.value == cover) Seam.show(it) }

@@ -18,7 +18,7 @@ Releases are arm64 only and R8-shrunk (`-PoverDev -Pabis=arm64-v8a :app:assemble
 
 ## Changes from Myspoti
 
-- The "Seam" look over the Classic screens (`ui/theme/Seam.kt`, `ui/components/Frost.kt`, `LookSheet.kt`), SoundScream name and green icon, all on-screen "Myspoti" renamed.
+- The "Seam" look over the Classic screens (`ui/theme/Seam.kt`, `ui/components/Reflection.kt` for the player's background, adapted from BitChord, `ui/components/Frost.kt`, `LookSheet.kt`), SoundScream name and green icon, all on-screen "Myspoti" renamed.
 - Removed: the Immersive look, extension screens and startup check, music downloads, onboarding,
   look picker, donation prompts, crossfade, music videos and Canvas (`video/`, `CanvasPlayer.kt`), the app updater and its install permission, Myspoti shuffle, smart shuffle, and the autoplay switch: similar
   songs always follow a song, album or playlist.

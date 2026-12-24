@@ -57,6 +57,13 @@ keep the GPU cost down; the published artifact has neither). Every file keeps it
 the package is renamed. Licence text in `base/licenses/Apache-2.0.txt` (it also covers Haze and
 compose-floating-tab-bar above).
 
+## BitChord — GPL-3.0
+https://github.com/TeamBitChord/BitChord
+
+The player's background, the cover's own colours turned upside down under it as a few soft patches
+(`base/app/src/main/java/com/music/spotui/ui/components/Reflection.kt`), adapted from its
+`ArtworkMeshBackdrop.kt`; changes are listed in the file.
+
 ## Haze — Apache-2.0
 https://github.com/chrisbanes/haze
 
