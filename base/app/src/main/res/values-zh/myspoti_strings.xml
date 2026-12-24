@@ -218,8 +218,6 @@
     <string name="local_folders_button">文件夹</string>
     <string name="local_folders_title">文件夹</string>
     <string name="local_folders_detail">选择“本地文件”中显示的文件夹。通讯应用和录音文件夹默认隐藏。</string>
-    <string name="smart_shuffle_title">智能随机播放</string>
-    <string name="smart_shuffle_on">智能随机播放：Spotify 的推荐会加入随机播放的播放列表。</string>
     <string name="track_sort_added">添加日期</string>
     <string name="settings_title">设置</string>
     <string name="settings_detail">音质、下载、流量、电池和语言</string>
@@ -293,8 +291,6 @@
     <string name="choose_artist">选择艺人</string>
     <string name="quality_streaming_wifi_title">Wi-Fi 流媒体音质</string>
     <string name="quality_streaming_cell_title">移动数据流媒体音质</string>
-    <string name="canvas_wifi_only">仅在 Wi-Fi 下使用 Canvas</string>
-    <string name="canvas_wifi_only_detail">循环视频仅在 Wi-Fi 下播放，绝不使用移动数据</string>
     <string name="playlist_delete_confirm">删除“%1$s”？90 天内可从你的 Spotify 账号恢复。</string>
     <string name="playlist_saved">播放列表已更新</string>
     <string name="go_to_profile">前往个人资料</string>
@@ -340,8 +336,6 @@
     </plurals>
     <string name="share_link">分享链接</string>
     <string name="share_as_image">以图片分享</string>
-    <string name="settings_autoplay_title">自动播放</string>
-    <string name="settings_autoplay_detail">音乐播放完后，继续播放类似的歌曲</string>
     <string name="settings_crossfade_title">淡入淡出（曲目淡入淡出，不重叠）</string>
     <string name="settings_crossfade_detail">一首歌在最后几秒淡出，下一首淡入。它们不会同时播放：一个播放器，一路音频流。</string>
     <string name="settings_crossfade_off">关</string>
@@ -419,8 +413,6 @@
     <string name="recommended_songs_from_songs">根据此播放列表中的内容</string>
     <string name="recommended_songs_refresh">刷新</string>
     <string name="recommended_songs_add">添加到此播放列表</string>
-    <string name="smart_shuffle_recommended">智能随机播放推荐</string>
-    <string name="smart_shuffle_add">添加到此播放列表</string>
     <string name="add_songs_title">添加到此播放列表</string>
     <string name="add_songs_close">关闭</string>
     <string name="add_songs_search_hint">搜索歌曲</string>
@@ -437,10 +429,6 @@
     <string name="lyrics_meaning_translate">翻译</string>
     <string name="lyrics_meaning_original">查看原文</string>
     <string name="lyrics_meaning_hint">虚线歌词：按住一行即可阅读 Genius 对它的解释。</string>
-    <string name="clip_sound_song">声音：歌曲</string>
-    <string name="clip_sound_clip">声音：视频</string>
-    <string name="clip_sound_on_hint">你现在听到的是视频自带的声音。歌曲仍在 Spotify 中静音播放，因此仍会计入播放。</string>
-    <string name="clip_sound_off_hint">你现在又听到 Spotify 的歌曲了。</string>
     <string name="lyrics_word_sync_title">逐字歌词</string>
     <string name="lyrics_word_sync_on">优先使用卡拉 OK 时间轴（LyricsPlus、lrc.red、Kugou）</string>
     <string name="lyrics_word_sync_off">逐行歌词，优先使用 Spotify</string>
@@ -535,8 +523,6 @@
     <string name="duplicate_add_new">添加新的</string>
     <string name="duplicate_add_anyway">仍然添加</string>
     <string name="duplicate_dont_add">不添加</string>
-    <string name="settings_music_video_title">音乐视频</string>
-    <string name="settings_music_video_detail">播放器中的视频按钮，以及自动开始的片段。关闭后：仅音频和 Canvas。</string>
     <string name="downloads_need_source">下载需要一个来源扩展。请在“设置”&gt;“扩展”中安装一个。</string>
     <string name="downloads_source_row_title">下载来源</string>
     <string name="downloads_source_row_on">由扩展提供文件。点按以管理扩展。</string>

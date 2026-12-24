@@ -6,13 +6,11 @@ package com.music.spotui.ui.components
  *
  * The playlist rule describes the song the player is on: the context belongs to that song alone.
  * Read for any other button (a row of a search result, say) it checked every one of them while an
- * own playlist played. A song Smart Shuffle mixed in is not a row of the playlist, and a queued
- * song plays with the list still as its context ([fromList] false).
+ * own playlist played. A queued song plays with the list still as its context ([fromList] false).
  */
 internal fun savedSomewhere(
     liked: Boolean,
-    isRecommendation: Boolean,
     isPlayingTrack: Boolean,
     playingFromOwnList: Boolean,
     fromList: Boolean,
-): Boolean = liked || (!isRecommendation && isPlayingTrack && playingFromOwnList && fromList)
+): Boolean = liked || (isPlayingTrack && playingFromOwnList && fromList)

@@ -171,7 +171,7 @@ fun EpisodeScreen(navController: NavController, episodeId: String, fallbackName:
                                 model = episode?.coverUri,
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(22.dp).clip(RoundedCornerShape(3.dp)),
+                                modifier = Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)),
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
@@ -220,7 +220,7 @@ fun EpisodeScreen(navController: NavController, episodeId: String, fallbackName:
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .height(36.dp)
-                                .clip(RoundedCornerShape(18.dp))
+                                .clip(RoundedCornerShape(6.dp))
                                 .background(AppAccent)
                                 .pressable(0.95f) { if (playing) SongPlayer.pause() else play() }
                                 .padding(horizontal = 20.dp),

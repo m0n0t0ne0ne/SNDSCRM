@@ -126,21 +126,6 @@ class AudioRouteTest {
         assertFalse(misses.skips("p", ahead = false))
     }
 
-    @Test fun onlyAQueueTheExtensionsPlayGoesOnAfterItsLastSong() {
-        assertTrue(AudioRoute.continues(fromExtensions = true, lastId = "a", repeatAll = false, autoplay = true))
-        // Repeat all loops, autoplay off ends, a file of the device or a list of downloads never goes on.
-        assertFalse(AudioRoute.continues(fromExtensions = true, lastId = "a", repeatAll = true, autoplay = true))
-        assertFalse(AudioRoute.continues(fromExtensions = true, lastId = "a", repeatAll = false, autoplay = false))
-        assertFalse(AudioRoute.continues(fromExtensions = true, lastId = "", repeatAll = false, autoplay = true))
-        assertFalse(AudioRoute.continues(fromExtensions = false, lastId = "a", repeatAll = false, autoplay = true))
-    }
-
-    @Test fun theSongRadioAddsOnlyPlayableSongsNotQueuedOnce() {
-        val radio = listOf(song("a"), song("b"), song("b"), song("c", playable = false), song(""), song("d"))
-        assertEquals(listOf("b", "d"), AudioRoute.continuation(radio, listOf("a")).map { it.spotifyTrackId })
-        assertTrue(AudioRoute.continuation(listOf(song("a")), listOf("a")).isEmpty())
-    }
-
     @Test fun backFromAFallbackTheLocalQueueGoesOnFromTheSongMovedTo() {
         val rest = listOf(song("q"), song("b"), song("r"))
         assertEquals(listOf("q", "b", "r"), AudioRoute.resumeList(rest, "q")!!.map { it.spotifyTrackId })

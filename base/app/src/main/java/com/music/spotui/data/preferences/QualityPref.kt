@@ -11,7 +11,6 @@ private const val PREF = "settings_prefs"
 private const val KEY_STREAMING = "streaming_quality"
 private const val KEY_CHOSEN = "quality_chosen"
 private const val KEY_STREAMING_CELL = "streaming_quality_cellular"
-private const val KEY_CANVAS_WIFI = "canvas_wifi_only"
 
 /**
  * The Web Player's own streaming levels (its "Streaming quality" setting): 24, 96 and
@@ -63,9 +62,6 @@ fun applyStreamingQuality(c: Context) {
     runtime.scope.launch { runtime.spotify.player.setAudioQuality(q.level) }
 }
 
-/** Canvas (the looping videos) only on Wi-Fi: they cost data on every song. */
-fun isCanvasWifiOnly(c: Context): Boolean = prefs(c).getBoolean(KEY_CANVAS_WIFI, false)
-fun setCanvasWifiOnly(c: Context, on: Boolean) = prefs(c).edit().putBoolean(KEY_CANVAS_WIFI, on).apply()
 
 fun getDownloadQuality(c: Context): DownloadQuality = when {
     !isDownloadsEnabled(c) -> DownloadQuality.OFF

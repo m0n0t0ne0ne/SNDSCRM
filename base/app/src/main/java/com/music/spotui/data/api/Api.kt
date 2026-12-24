@@ -1062,24 +1062,6 @@ class Api constructor(
         )
     }
 
-    /** The looping Canvas video for a track, cached per track (also when there is none). */
-    suspend fun getCanvasUrl(trackId: String): String? {
-        if (trackId.isBlank()) return null
-        CanvasCache.map[trackId]?.let { return it.value }
-        if (!ready()) return null
-        val url = runCatching { api.extras.canvas("spotify:track:$trackId")?.videoUrl }.getOrNull()
-        CanvasCache.map[trackId] = CanvasCache.Entry(url)
-        return url
-    }
-
-    /** The Canvas already looked up for [trackId]: null when never asked, else its url (or none). */
-    fun knownCanvas(trackId: String): Result<String?>? = CanvasCache.map[trackId]?.let { Result.success(it.value) }
-
-    private object CanvasCache {
-        class Entry(val value: String?)
-        val map = java.util.concurrent.ConcurrentHashMap<String, Entry>()
-    }
-
     /** Liked Songs as playable songs; also keeps the local hearts in step. */
     suspend fun getLikedSongs(): Flow<Response<List<SongsModel>>> = flow {
         emit(Response.Loading())

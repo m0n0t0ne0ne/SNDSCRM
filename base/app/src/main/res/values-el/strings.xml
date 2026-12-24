@@ -16,7 +16,6 @@
 
 
     <string name="energy_saver_title" tools:ignore="MissingTranslation">Εξοικονόμηση ενέργειας</string>
-    <string name="energy_saver_summary" tools:ignore="MissingTranslation">Χωρίς Canvas, ελαφρύτερα βίντεο και κινούμενα σχέδια</string>
     <string name="video_fullscreen_enter" tools:ignore="MissingTranslation">Μετάβαση σε πλήρη οθόνη</string>
     <string name="video_fullscreen_exit" tools:ignore="MissingTranslation">Έξοδος από πλήρη οθόνη</string>
     <string name="playback_seek_description" tools:ignore="MissingTranslation">Θέση αναπαραγωγής</string>

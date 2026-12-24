@@ -175,7 +175,7 @@ fun LocalFilesScreen(navController: NavController) {
                             transition = CrossFade,
                             model = t.artUri, contentDescription = null, contentScale = ContentScale.Crop,
                             loading = placeholder(R.drawable.placeholder), failure = placeholder(R.drawable.local_files_cover),
-                            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)),
+                            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)),
                         )
                         Column(Modifier.padding(start = 12.dp).weight(1f)) {
                             Text(t.title, color = if (current) com.music.spotui.ui.theme.AppAccent else AppText, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -228,7 +228,7 @@ internal fun LocalFoldersSheet(onChanged: () -> Unit, onDismiss: () -> Unit) {
     var folders by remember { mutableStateOf<List<Pair<String, Int>>>(emptyList()) }
     var version by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { folders = LocalMusic.folders(context) }
-    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss, containerColor = tone(0xFF282828)) {
+    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
             Text(stringResource(R.string.local_folders_title), color = AppText, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 20.dp))

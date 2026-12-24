@@ -196,20 +196,20 @@ private fun QueueRow(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
             ) { onClick() }
-            .padding(16.dp, 8.dp)
+            .padding(24.dp, 8.dp, 16.dp, 8.dp)
     ) {
         GlideImage(
             transition = CrossFade,
             modifier = Modifier
                 .size(48.dp)
-                .clip(RoundedCornerShape(4.dp)),
+                .clip(com.music.spotui.ui.theme.AppShapes.Thumb),
             model = song.coverUri,
             contentScale = ContentScale.Crop,
             loading = placeholder(R.drawable.placeholder),
             failure = placeholder(R.drawable.placeholder),
             contentDescription = ""
         )
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = song.title,
@@ -221,7 +221,7 @@ private fun QueueRow(
             )
             Text(
                 text = song.singer,
-                color = Color.Gray,
+                color = com.music.spotui.ui.theme.AppMuted,
                 fontSize = 13.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

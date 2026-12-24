@@ -784,7 +784,7 @@ object Extensions {
         CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
             while (true) {
                 kotlinx.coroutines.delay(60_000)
-                if (!com.music.spotui.video.MusicVideoController.inForeground && !SongPlayer.isPlaying()) continue
+                if (!com.music.spotui.di.AppVisible.now && !SongPlayer.isPlaying()) continue
                 // This loop runs on the main thread for the life of the app: one failed round must not end it nor crash it.
                 try {
                     runtimes.forEach { (id, rt) -> if (health.stale(id, STATUS_EVERY_MS)) scope.launch { probe(id, rt) } }

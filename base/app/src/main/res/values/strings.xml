@@ -15,7 +15,7 @@
 
 
     <string name="energy_saver_title" tools:ignore="MissingTranslation">Battery saver</string>
-    <string name="energy_saver_summary" tools:ignore="MissingTranslation">Canvas off, lighter videos and animations</string>
+    <string name="energy_saver_summary" tools:ignore="MissingTranslation">Lighter animations, a plain bottom bar and fewer look-ups</string>
     <string name="video_fullscreen_enter" tools:ignore="MissingTranslation">Enter fullscreen</string>
     <string name="video_fullscreen_exit" tools:ignore="MissingTranslation">Exit fullscreen</string>
     <string name="playback_seek_description" tools:ignore="MissingTranslation">Playback position</string>

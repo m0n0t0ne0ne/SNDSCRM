@@ -1,4 +1,4 @@
-package com.music.spotui.video
+package com.music.spotui.data
 
 import okhttp3.Call
 import okhttp3.Callback
@@ -24,7 +24,7 @@ internal object InterruptibleHttp {
                 try {
                     result.set(runCatching {
                         response.use {
-                            if (call.isCanceled()) throw InterruptedIOException("Metadata HTTP call cancelled")
+                            if (call.isCanceled()) throw InterruptedIOException("HTTP call cancelled")
                             decode(it)
                         }
                     })
@@ -42,6 +42,10 @@ internal object InterruptibleHttp {
             Thread.currentThread().interrupt()
             throw t
         }
-        return (result.get() ?: error("Metadata HTTP callback completed without a result")).getOrThrow()
+        return (result.get() ?: error("HTTP callback completed without a result")).getOrThrow()
     }
+}
+
+internal fun checkInterrupted() {
+    if (Thread.currentThread().isInterrupted) throw InterruptedException("HTTP request interrupted")
 }

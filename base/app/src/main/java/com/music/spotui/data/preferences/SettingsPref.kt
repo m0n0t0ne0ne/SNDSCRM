@@ -35,35 +35,6 @@ object SolidNavBar {
     }
 }
 
-/** "When your music ends, keep playing similar songs" (on by default). Read by the player. */
-object AutoplayPref {
-    private const val KEY = "autoplay_similar"
-    var on by androidx.compose.runtime.mutableStateOf(prefs(com.music.spotui.di.Graph.app).getBoolean(KEY, true))
-        private set
-
-    fun set(c: Context, value: Boolean) {
-        on = value
-        prefs(c).edit().putBoolean(KEY, value).apply()
-    }
-}
-
-/**
- * "Myspoti shuffle" (off by default): with shuffle on, a list plays every one of its songs once, in
- * an order Myspoti draws, before it starts over, instead of Spotify's shuffle (see
- * [com.music.spotui.di.AppShuffle]). Off: Spotify shuffles, as before.
- */
-object AppShufflePref {
-    private const val KEY = "myspoti_shuffle"
-    var on by androidx.compose.runtime.mutableStateOf(prefs(com.music.spotui.di.Graph.app).getBoolean(KEY, false))
-        private set
-
-    fun set(c: Context, value: Boolean) {
-        on = value
-        prefs(c).edit().putBoolean(KEY, value).apply()
-        if (!value) com.music.spotui.di.AppShuffle.forget()
-    }
-}
-
 /**
  * "Count extension plays on Spotify" (on by default): a song an extension streams is played by the
  * Web Player too, unheard, so Spotify counts it and Spotify Connect sees and controls it (see
@@ -124,22 +95,6 @@ object CrossfadePref {
     fun set(c: Context, value: Int) {
         seconds = 0
         applyCrossfade(0)
-    }
-}
-
-/**
- * "Music videos": the video button in the player, the lookup behind it and a clip that starts
- * by itself on the next song. On by default; off, the player is audio (and Canvas) only.
- */
-object MusicVideoPref {
-    private const val KEY = "music_video_enabled"
-    var on by androidx.compose.runtime.mutableStateOf(prefs(com.music.spotui.di.Graph.app).getBoolean(KEY, true))
-        private set
-
-    fun set(c: Context, value: Boolean) {
-        on = value
-        prefs(c).edit().putBoolean(KEY, value).apply()
-        if (!value) com.music.spotui.video.MusicVideoController.setOn(false)
     }
 }
 

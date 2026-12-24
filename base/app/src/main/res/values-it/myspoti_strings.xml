@@ -197,8 +197,6 @@
     <string name="local_folders_button">Cartelle</string>
     <string name="local_folders_title">Cartelle</string>
     <string name="local_folders_detail">Scegli le cartelle mostrate nei File locali. App di messaggistica e registrazioni partono nascoste.</string>
-    <string name="smart_shuffle_title">Riproduzione casuale smart</string>
-    <string name="smart_shuffle_on">Riproduzione casuale smart: i consigli di Spotify si uniscono alla playlist in ordine casuale.</string>
     <string name="track_sort_added">Data di aggiunta</string>
     <string name="settings_title">Impostazioni</string>
     <string name="settings_detail">Qualità audio, download, dati, batteria e lingua</string>
@@ -255,8 +253,6 @@
     <string name="choose_artist">Scegli un artista</string>
     <string name="quality_streaming_wifi_title">Streaming in Wi-Fi</string>
     <string name="quality_streaming_cell_title">Streaming con dati mobili</string>
-    <string name="canvas_wifi_only">Canvas solo in Wi-Fi</string>
-    <string name="canvas_wifi_only_detail">I video in loop partono in Wi-Fi, mai con i dati mobili</string>
     <string name="playlist_delete_confirm">Eliminare «%1$s»? Si può ripristinare dal tuo account Spotify per 90 giorni.</string>
     <string name="playlist_saved">Playlist aggiornata</string>
     <string name="go_to_profile">Vai al profilo</string>
@@ -303,8 +299,6 @@
     </plurals>
     <string name="share_link">Condividi il link</string>
     <string name="share_as_image">Condividi come immagine</string>
-    <string name="settings_autoplay_title">Riproduzione automatica</string>
-    <string name="settings_autoplay_detail">Quando la musica finisce, continua con brani simili</string>
     <string name="settings_rotation_title">Rotazione dello schermo</string>
     <string name="settings_rotation_portrait">Verticale</string>
     <string name="settings_rotation_auto">Automatica</string>
@@ -416,8 +410,6 @@
     <string name="recommended_songs_from_songs">In base al contenuto di questa playlist</string>
     <string name="recommended_songs_refresh">Aggiorna</string>
     <string name="recommended_songs_add">Aggiungi a questa playlist</string>
-    <string name="smart_shuffle_recommended">Consigliato dalla riproduzione casuale intelligente</string>
-    <string name="smart_shuffle_add">Aggiungi a questa playlist</string>
     <string name="add_songs_title">Aggiungi a questa playlist</string>
     <string name="add_songs_close">Chiudi</string>
     <string name="add_songs_search_hint">Cerca brani</string>
@@ -434,10 +426,6 @@
     <string name="lyrics_meaning_translate">Traduci</string>
     <string name="lyrics_meaning_original">Vedi originale</string>
     <string name="lyrics_meaning_hint">Versi punteggiati: tieni premuto per leggere la spiegazione di Genius.</string>
-    <string name="clip_sound_song">Audio: brano</string>
-    <string name="clip_sound_clip">Audio: video</string>
-    <string name="clip_sound_on_hint">Ora senti l’audio del video. Il brano continua in silenzio su Spotify e conta comunque.</string>
-    <string name="clip_sound_off_hint">Senti di nuovo il brano di Spotify.</string>
     <string name="lyrics_word_sync_title">Parola per parola</string>
     <string name="lyrics_word_sync_on">Sincronia karaoke prima (LyricsPlus, lrc.red, Kugou)</string>
     <string name="lyrics_word_sync_off">Riga per riga, prima Spotify</string>
@@ -522,8 +510,6 @@
     <string name="duplicate_add_new">Aggiungi i nuovi</string>
     <string name="duplicate_add_anyway">Aggiungi comunque</string>
     <string name="duplicate_dont_add">Non aggiungere</string>
-    <string name="settings_music_video_title">Video musicali</string>
-    <string name="settings_music_video_detail">Il pulsante video nel player e le clip che partono da sole. Disattivato: solo audio e Canvas.</string>
     <string name="downloads_need_source">I download richiedono un\'estensione sorgente. Installane una in Impostazioni, Estensioni.</string>
     <string name="downloads_source_row_title">Sorgente dei download</string>
     <string name="downloads_source_row_on">Un\'estensione fornisce i file. Tocca per gestire le estensioni.</string>

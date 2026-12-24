@@ -11,6 +11,7 @@ import com.music.spotui.ui.components.pressable
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
+import com.music.spotui.ui.components.frostSource
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
@@ -51,6 +52,9 @@ fun App() {
     LaunchedEffect(Unit) {
         com.music.spotui.ui.screens.Setup.openAfter?.let { r -> com.music.spotui.ui.screens.Setup.openAfter = null; runCatching { navController.navigate(r) } }
     }
+
+    // The look takes its colours from the cover playing.
+    com.music.spotui.ui.theme.SeamFollowsCover()
 
     // The playlists at the top of the library, fetched ahead on Wi-Fi (see PagePrefetch).
     LaunchedEffect(Unit) { com.music.spotui.data.api.PagePrefetch.start() }
@@ -98,20 +102,27 @@ fun App() {
         }
     }
     val shareTarget by com.music.spotui.ui.components.SpotifyCode.request.collectAsState()
-    shareTarget?.let { t -> com.music.spotui.ui.components.SpotifyCodeSheet(t) { com.music.spotui.ui.components.SpotifyCode.request.value = null } }
+    val frost = com.music.spotui.ui.components.rememberFrost()
 
     androidx.compose.runtime.CompositionLocalProvider(
         com.music.spotui.ui.look.LocalReduceMotion provides com.music.spotui.ui.look.rememberReduceMotion(),
+        com.music.spotui.ui.components.LocalFrost provides frost,
     ) {
+    shareTarget?.let { t -> com.music.spotui.ui.components.SpotifyCodeSheet(t) { com.music.spotui.ui.components.SpotifyCode.request.value = null } }
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
         Scaffold(
             modifier = Modifier,
             bottomBar = {
-                MainBottomNavigation(navController = navController, bottomBarState = bottomBarState, bottomBarPlayerState)
+                MainBottomNavigation(navController = navController, bottomBarState = bottomBarState, bottomBarPlayerState, frost)
             }
         ) {
-            MyNavHost(navHostController = navController, bottomBarState = bottomBarState, bottomBarPlayerState, modifier = Modifier)
+            // Seen again through the bar's glass.
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().frostSource(frost)) {
+                MyNavHost(navHostController = navController, bottomBarState = bottomBarState, bottomBarPlayerState, modifier = Modifier)
+            }
         }
+        // The shortcuts of a tab held down, over the page and up to the bar.
+        com.music.spotui.ui.navigation.ShortcutMenuHost(com.music.spotui.ui.navigation.barColors(), frost)
         // Over the pages and the bottom bar: pulling it down shows them, already in place.
         com.music.spotui.ui.navigation.PlayerOverlay(navController)
     }

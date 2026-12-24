@@ -66,8 +66,7 @@
 -dontwarn org.bouncycastle.jsse.**
 -dontwarn org.openjsse.**
 
-# NewPipeExtractor (YouTube music videos): reflection / Rhino JS engine, as in NewPipe.
--keep class org.schabi.newpipe.extractor.** { *; }
+# Rhino, the JS engine of the extensions: reached by reflection.
 -keep class org.mozilla.javascript.** { *; }
 -keep class org.mozilla.classfile.ClassFileWriter
 -dontwarn org.mozilla.javascript.tools.**

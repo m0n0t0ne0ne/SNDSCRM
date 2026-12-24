@@ -15,7 +15,6 @@
 
 
     <string name="energy_saver_title">Oszczędzanie baterii</string>
-    <string name="energy_saver_summary">Canvas wyłączony, lżejsze wideo i animacje</string>
     <string name="video_fullscreen_enter">Pełny ekran</string>
     <string name="video_fullscreen_exit">Zamknij pełny ekran</string>
     <string name="playback_seek_description">Pozycja odtwarzania</string>

@@ -13,7 +13,6 @@
     <string name="notif_shuffle_disable">Zufallswiedergabe deaktivieren</string>
     <string name="notif_shuffle_disable_smart">Smart-Shuffle deaktivieren</string>
     <string name="energy_saver_title">Energiesparmodus</string>
-    <string name="energy_saver_summary">Canvas aus, leichtere Videos und Animationen</string>
     <string name="video_fullscreen_enter">Vollbild öffnen</string>
     <string name="video_fullscreen_exit">Vollbild beenden</string>
     <string name="playback_seek_description">Wiedergabeposition</string>

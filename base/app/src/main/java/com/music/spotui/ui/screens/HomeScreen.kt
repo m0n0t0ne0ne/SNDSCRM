@@ -95,6 +95,11 @@ import com.music.spotui.ui.theme.AppBackground
 import com.music.spotui.ui.theme.AppPalette
 import com.music.spotui.ui.theme.GridBackground
 import com.music.spotui.ui.viewmodel.HomeViewModel
+import com.music.spotui.ui.components.melt
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.drawBehind
+import kotlinx.coroutines.flow.first
 import java.time.LocalTime
 
 
@@ -206,6 +211,13 @@ fun HomeFeedContent(navController: NavController, feed: HomeFeedModel, facet: St
         }
     }
 
+    // The row of filters floats over the page: clear over the big cover, then a fade to the page's
+    // colour once the list goes under it. Read in the draw phase only.
+    val scrolled = remember(listState) { androidx.compose.runtime.derivedStateOf {
+        if (listState.firstVisibleItemIndex > 0) 1f else (listState.firstVisibleItemScrollOffset / 260f).coerceIn(0f, 1f)
+    } }
+    val page = AppBackground
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
         state = listState,
         contentPadding = PaddingValues(bottom = com.music.spotui.ui.components.bottomBarsSpace()),
@@ -213,38 +225,34 @@ fun HomeFeedContent(navController: NavController, feed: HomeFeedModel, facet: St
             .fillMaxSize()
             .background(Color(AppBackground.toArgb()))
     ) {
-        // Sticky filter row: content scrolls underneath it, like the official app.
-        stickyHeader {
-            // Fade (not a solid band): opaque under the status bar, transparent at the bottom.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color(AppBackground.toArgb()),
-                            0.55f to Color(AppBackground.toArgb()).copy(alpha = 0.85f),
-                            1f to Color.Transparent,
-                        )
-                    )
-                    .statusBarsPadding()
-                    .padding(bottom = 10.dp)
-            ) {
-                HomeHeaderRow(navController, facet, onFacet)
+        if (gridSection != null) {
+            item(key = "hero") { HomeHero(navController, gridSection.items.first()) }
+            val rest = gridSection.items.drop(1)
+            if (rest.isNotEmpty()) item(key = "recents") {
+                HomeFeedSection(navController, gridSection.copy(title = stringResource(R.string.recents_title), items = rest), subtitles = false)
             }
-        }
-        gridSection?.let { section ->
-            item {
-                HomeShortcutGrid(navController, section.items.take(8))
-            }
-        }
+        } else item(key = "top") { Spacer(Modifier.statusBarsPadding().height(52.dp)) }
         items(carousels.size, key = { carouselKeys[it] }) { i ->
             HomeFeedSection(navController, carousels[i])
         }
     }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .drawBehind {
+                // Always a little, for the words to read on any cover.
+                drawRect(Brush.verticalGradient(0f to page.copy(alpha = .72f), .55f to page.copy(alpha = .50f), 1f to page.copy(alpha = 0f)))
+                drawRect(Brush.verticalGradient(0f to page, .82f to page.copy(alpha = .96f), 1f to page.copy(alpha = 0f)), alpha = scrolled.value)
+            }
+            .statusBarsPadding()
+            .padding(bottom = 22.dp)
+    ) {
+        HomeHeaderRow(navController, facet, onFacet)
+    }
+    }
 }
 
-/** Spotify-style top row: profile avatar on the left (opens Settings, like the
- *  official app's profile drawer), then the filter pills — one single row. */
+/** Top row: the filters, then the profile picture (its sheet leads to Settings). */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 private fun HomeHeaderRow(navController: NavController, facet: String, onFacet: (String) -> Unit) {
@@ -260,18 +268,34 @@ private fun HomeHeaderRow(navController: NavController, facet: String, onFacet: 
         // takes them in (and the margin up to the separator) without moving anything.
         modifier = Modifier.fillMaxWidth(),
     ) {
+        // Scrolls sideways if the pills don't fit, like Spotify's.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(androidx.compose.foundation.rememberScrollState())
+                .padding(start = 13.dp, end = 8.dp),
+        ) {
+            // Spotify's home chips; tapping the selected one goes back to "Tout".
+            com.music.spotui.ui.components.SeamChip(stringResource(R.string.filter_chip_all_label), selected = facet.isEmpty(), quiet = AppText.copy(alpha = .84f)) { onFacet("") }
+            com.music.spotui.ui.components.SeamChip(stringResource(R.string.recents_content_filter_music), selected = facet == "music-chip", quiet = AppText.copy(alpha = .84f)) { onFacet("music-chip") }
+            if (com.music.spotui.data.api.Features.PODCASTS) {
+                com.music.spotui.ui.components.SeamChip(stringResource(R.string.ad_category_title_podcasts), selected = facet == "podcasts-chip", quiet = AppText.copy(alpha = .84f)) { onFacet("podcasts-chip") }
+                com.music.spotui.ui.components.SeamChip(stringResource(R.string.audiobooks_title), selected = facet == "audiobooks-chip", quiet = AppText.copy(alpha = .84f)) { onFacet("audiobooks-chip") }
+            }
+        }
         val avatarUrl = com.music.spotui.data.api.ProfileCache.imageUrl
         val initial = com.music.spotui.data.api.ProfileCache.name
             ?.trim()?.firstOrNull()?.uppercase() ?: "•"
         Box(
             modifier = Modifier
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { showProfile = true }
-                .padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+                .padding(start = 8.dp, end = 24.dp, top = 8.dp, bottom = 8.dp),
         ) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(36.dp)
+                .size(32.dp)
                 .clip(CircleShape)
                 .background(AppAccent),
         ) {
@@ -281,7 +305,7 @@ private fun HomeHeaderRow(navController: NavController, facet: String, onFacet: 
                     model = avatarUrl,
                     contentScale = ContentScale.Crop,
                     contentDescription = stringResource(R.string.recently_played_user_profile),
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(32.dp),
                 )
             } else {
                 Text(
@@ -293,96 +317,92 @@ private fun HomeHeaderRow(navController: NavController, facet: String, onFacet: 
             }
         }
         }
-        // B31: a separator between the profile and the options, reported missing from this
-        // header (the sheets already carry one).
-        Box(
-            modifier = Modifier
-                .padding(vertical = 10.dp)
-                .size(width = 1.dp, height = 22.dp)
-                .background(tone(0xFF3E3E3E)),
-        )
-        // Scrolls sideways if the pills don't fit, like Spotify's.
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .weight(1f)
-                .horizontalScroll(androidx.compose.foundation.rememberScrollState())
-                .padding(start = 12.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
-        ) {
-            // Spotify's home chips; tapping the selected one goes back to "Tout".
-            HomePill(stringResource(R.string.filter_chip_all_label), selected = facet.isEmpty()) { onFacet("") }
-            HomePill(stringResource(R.string.recents_content_filter_music), selected = facet == "music-chip") { onFacet("music-chip") }
-            if (com.music.spotui.data.api.Features.PODCASTS) {
-                HomePill(stringResource(R.string.ad_category_title_podcasts), selected = facet == "podcasts-chip") { onFacet("podcasts-chip") }
-                HomePill(stringResource(R.string.audiobooks_title), selected = facet == "audiobooks-chip") { onFacet("audiobooks-chip") }
-            }
-        }
     }
 }
 
-@Composable
-private fun HomePill(label: String, selected: Boolean = false, onClick: () -> Unit) {
-    // The selected pill eases into the accent instead of snapping.
-    val fill by androidx.compose.animation.animateColorAsState(
-        if (selected) com.music.spotui.ui.theme.AppAccent else tone(0xFF2A2A2A),
-        androidx.compose.animation.core.tween(220), label = "pillFill",
-    )
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .clip(AppShapes.Pill)
-            .background(fill)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 9.dp),
-    ) {
-        Text(text = label, color = if (selected) Color.Black else AppText, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.1).sp)
-    }
-}
-
+/**
+ * What you played last: one large cover melting into the page, its name on the dissolved foot. A tap
+ * opens it, the arrow plays it.
+ */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
-private fun HomeShortcutGrid(navController: NavController, items: List<HomeItem>) {
-    Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) {
-        items.chunked(2).forEach { rowItems ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
-            ) {
-                rowItems.forEach { item ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.pressable(0.96f, onPressHint = { prefetchHomeItem(item) }) { onHomeItemClick(navController, item) }
-                            .weight(1f)
-                            .height(58.dp)
-                            .clip(AppShapes.Tile)
-                            .background(Color(GridBackground.toArgb()))
-                            ,
-                    ) {
-                        GlideImage(
-                            transition = CrossFade,
-                            modifier = Modifier.size(58.dp),
-                            contentScale = ContentScale.Crop,
-                            model = item.imageUrl,
-                            loading = placeholder(R.drawable.placeholder),
-                            failure = placeholder(R.drawable.placeholder),
-                            contentDescription = "",
-                        )
-                        Text(
-                            text = item.name,
-                            color = AppText,
-                            style = AppType.ItemTitle.copy(fontSize = 13.sp, lineHeight = 16.sp),
-                            maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        )
-                    }
-                }
-                if (rowItems.size == 1) Spacer(modifier = Modifier.weight(1f))
+private fun HomeHero(navController: NavController, item: HomeItem) {
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        Modifier.fillMaxWidth().clickable(
+            interactionSource = remember { MutableInteractionSource() }, indication = null,
+        ) { prefetchHomeItem(item); onHomeItemClick(navController, item) },
+    ) {
+        val high = minOf(maxWidth * 1.08f, 460.dp)
+        GlideImage(
+            transition = CrossFade,
+            modifier = Modifier.fillMaxWidth().height(high).melt(AppBackground, veil = .55f, veilEnd = .30f),
+            contentScale = ContentScale.Crop,
+            model = app.myspoti.host.android.Covers.large(item.imageUrl),
+            failure = placeholder(R.drawable.placeholder),
+            contentDescription = null,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            // Its foot a little under the cover's, on the page's own colour.
+            modifier = Modifier.fillMaxWidth().padding(top = 0.dp).heightIn(min = high + 14.dp)
+                .padding(start = 24.dp, end = 12.dp),
+        ) {
+            androidx.compose.foundation.layout.Column(Modifier.weight(1f).align(Alignment.Bottom)) {
+                Text(item.name, color = AppText, style = AppType.PlayerTitle, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                val sub = homeSubtitle(item)
+                if (sub.isNotBlank()) Text(sub, color = AppText.copy(alpha = .82f), fontSize = 16.sp, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
             }
+            val list = when (item) {
+                is HomeItem.Album -> item.id.takeIf { it.isNotBlank() }?.let { "album" to it }
+                is HomeItem.Playlist -> item.id.takeIf { it.isNotBlank() }?.let { "playlist" to it }
+                else -> null
+            }
+            if (list != null) Box(Modifier.align(Alignment.Bottom)) { HeroPlay(list.first, list.second) }
         }
     }
+}
+
+/** Plays the hero's list from its start, or pauses it when it is what plays. */
+@Composable
+private fun HeroPlay(type: String, id: String) {
+    val vm: ContextViewModel = viewModel(key = "hero:$type:$id")
+    val state = com.music.spotui.di.Graph.currentSongState
+    val here = com.music.spotui.di.SongPlayer.nowPlaying.value.contextUri == "spotify:$type:$id"
+    val playing = here && state.playingState.value
+    var asked by remember(id) { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(asked) {
+        if (!asked) return@LaunchedEffect
+        vm.load(type, id)
+        val page = kotlinx.coroutines.withTimeoutOrNull(15_000) {
+            vm.page.first { it is Response.Success || it is Response.Error }
+        }
+        (page as? Response.Success)?.data?.let { p ->
+            if (p.tracks.isNotEmpty()) vm.play(p, if (state.shuffle.value) p.tracks.random() else p.tracks.first())
+        }
+        asked = false
+    }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(60.dp).pressable(0.9f) {
+            if (here) { if (playing) com.music.spotui.di.SongPlayer.pause() else com.music.spotui.di.SongPlayer.play() } else asked = true
+        },
+    ) {
+        com.music.spotui.ui.components.PlayPauseIcon(
+            playing = playing,
+            contentDescription = stringResource(if (playing) R.string.content_description_pause_button else R.string.content_description_play_button),
+            tint = AppText.copy(alpha = if (asked) .5f else 1f),
+            modifier = Modifier.size(38.dp),
+        )
+    }
+}
+
+@Composable
+private fun homeSubtitle(item: HomeItem): String = when (item) {
+    is HomeItem.Album -> item.subtitle
+    is HomeItem.Playlist -> item.subtitle
+    is HomeItem.Artist -> stringResource(R.string.artist_subtitle)
+    is HomeItem.Show -> item.subtitle
 }
 
 /** A key per entry that stays with it while the others around it change: [raw], with a counter on repeats. */
@@ -396,47 +416,44 @@ private fun uniqueKeys(raw: List<String>): List<String> {
 }
 
 @Composable
-private fun HomeFeedSection(navController: NavController, section: HomeSection) {
+private fun HomeFeedSection(navController: NavController, section: HomeSection, subtitles: Boolean = true) {
     Text(
         text = section.title,
         color = AppText,
         style = AppType.Section,
         maxLines = 2,
         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-        modifier = Modifier.padding(16.dp, 30.dp, 16.dp, 10.dp),
+        modifier = Modifier.padding(24.dp, 30.dp, 24.dp, 12.dp),
     )
     val keys = remember(section) { uniqueKeys(section.items.map { it.name + "|" + it.imageUrl }) }
+    // Another first item (the feed refreshed): shown from its start, not from the item that was first.
+    val row = androidx.compose.runtime.saveable.rememberSaveable(keys.firstOrNull(), saver = androidx.compose.foundation.lazy.LazyListState.Saver) {
+        androidx.compose.foundation.lazy.LazyListState()
+    }
     LazyRow(
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(10.dp, 0.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        state = row,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         items(section.items.size, key = { keys[it] }) { i ->
-            HomeFeedCard(section.items[i]) { onHomeItemClick(navController, section.items[i]) }
+            HomeFeedCard(section.items[i], subtitles) { onHomeItemClick(navController, section.items[i]) }
         }
     }
 }
 
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
-private fun HomeFeedCard(item: HomeItem, onClick: () -> Unit) {
+private fun HomeFeedCard(item: HomeItem, subtitles: Boolean, onClick: () -> Unit) {
     val isArtist = item is HomeItem.Artist
-    val subtitle = when (item) {
-        is HomeItem.Album -> item.subtitle
-        is HomeItem.Playlist -> item.subtitle
-        is HomeItem.Artist -> stringResource(R.string.artist_subtitle)
-        is HomeItem.Show -> item.subtitle
-    }
     Column(
         horizontalAlignment = if (isArtist) Alignment.CenterHorizontally else Alignment.Start,
         modifier = Modifier.pressable(0.96f, onPressHint = { prefetchHomeItem(item) }) { onClick() }
-            .width(156.dp)
-            .padding(6.dp)
-            ,
+            .width(136.dp),
     ) {
         GlideImage(
             transition = CrossFade,
             modifier = Modifier
-                .size(144.dp)
+                .size(136.dp)
                 .clip(if (isArtist) CircleShape else AppShapes.Cover),
             contentScale = ContentScale.Crop,
             model = item.imageUrl,
@@ -449,12 +466,13 @@ private fun HomeFeedCard(item: HomeItem, onClick: () -> Unit) {
             text = item.name,
             color = AppText,
             style = AppType.ItemTitle,
+            
             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             textAlign = if (isArtist) TextAlign.Center else TextAlign.Start,
         )
         // Always two lines tall: a long artist mix no longer makes one card taller than its row.
-        Text(
-            text = subtitle,
+        if (subtitles) Text(
+            text = homeSubtitle(item),
             color = AppMuted,
             style = AppType.ItemSub,
             modifier = Modifier.padding(top = 2.dp),
@@ -472,7 +490,7 @@ private fun ProfileSheet(onOpen: (route: String) -> Unit = {}, onDismiss: () -> 
     val name = com.music.spotui.data.api.ProfileCache.name.orEmpty()
     val avatar = com.music.spotui.data.api.ProfileCache.imageUrl
     // Opened in full: half-open, the sheet and its list both moved under the finger.
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = tone(0xFF282828),
+    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss, 
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         androidx.compose.foundation.layout.Column(
             modifier = Modifier.fillMaxWidth().then(Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.navigationBars))
@@ -482,78 +500,38 @@ private fun ProfileSheet(onOpen: (route: String) -> Unit = {}, onDismiss: () -> 
             val myId = com.music.spotui.data.api.ProfileCache.id
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()
                 .clickable(enabled = myId != null) { myId?.let { onOpen(com.music.spotui.ui.navigation.profileRoute(it, name)) } }
-                .padding(horizontal = 20.dp, vertical = 8.dp)) {
-                com.music.spotui.ui.components.ProfileAvatar(url = avatar, name = name, size = 48.dp)
-                Text(name.ifBlank { stringResource(R.string.spotify_account) }, color = AppText, fontSize = 18.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 14.dp))
+                .padding(horizontal = com.music.spotui.ui.components.PageMargin, vertical = 8.dp)) {
+                com.music.spotui.ui.components.ProfileAvatar(url = avatar, name = name, size = 52.dp)
+                androidx.compose.foundation.layout.Column(Modifier.padding(start = 16.dp)) {
+                    Text(name.ifBlank { stringResource(R.string.spotify_account) }, color = AppText,
+                        fontFamily = com.music.spotui.ui.theme.AppSansTitle, fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.Normal,
+                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    if (myId != null) Text(stringResource(R.string.view_profile), color = com.music.spotui.ui.theme.AppSoft, fontSize = 14.sp, lineHeight = 18.sp)
+                }
             }
-            if (myId != null) Text(stringResource(R.string.view_profile), color = AppMuted, fontSize = 13.sp,
-                modifier = Modifier.padding(start = 82.dp, bottom = 4.dp))
-            androidx.compose.material3.HorizontalDivider(color = tone(0xFF3E3E3E), modifier = Modifier.padding(vertical = 8.dp))
+            Spacer(Modifier.height(10.dp))
             // Sound quality, downloads, data, battery, display: one page.
-            androidx.compose.foundation.layout.Column(
-                Modifier.fillMaxWidth().clickable { onOpen(com.music.spotui.ui.navigation.Routes.Settings.route) }
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-            ) {
-                Text(stringResource(R.string.settings_title), color = AppText, fontSize = 16.sp)
-                Text(stringResource(R.string.settings_detail), color = AppMuted, fontSize = 12.sp)
-            }
+            com.music.spotui.ui.components.SettingAction(stringResource(R.string.settings_title), stringResource(R.string.settings_detail)) { onOpen(com.music.spotui.ui.navigation.Routes.Settings.route) }
             // In-app recap: every listen on this phone, Spotify, downloads and local files.
-            androidx.compose.foundation.layout.Column(
-                Modifier.fillMaxWidth().clickable { onOpen(com.music.spotui.ui.navigation.Routes.Recap.route) }
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-            ) {
-                Text(stringResource(R.string.recap_title), color = AppText, fontSize = 16.sp)
-                Text(stringResource(R.string.recap_detail), color = AppMuted, fontSize = 12.sp)
-            }
+            com.music.spotui.ui.components.SettingAction(stringResource(R.string.recap_title), stringResource(R.string.recap_detail)) { onOpen(com.music.spotui.ui.navigation.Routes.Recap.route) }
             // The account's own listening history, as Spotify keeps it: it belongs beside the
             // recap (the local counter) because both answer "what did I listen to".
-            androidx.compose.foundation.layout.Column(
-                Modifier.fillMaxWidth().clickable { onOpen(com.music.spotui.ui.navigation.Routes.Recent.route) }
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-            ) {
-                Text(stringResource(R.string.recents_title), color = AppText, fontSize = 16.sp)
-                Text(stringResource(R.string.recents_detail), color = AppMuted, fontSize = 12.sp)
-            }
+            com.music.spotui.ui.components.SettingAction(stringResource(R.string.recents_title), stringResource(R.string.recents_detail)) { onOpen(com.music.spotui.ui.navigation.Routes.Recent.route) }
             // What the followed people are listening to (the official Friend Activity feed).
-            androidx.compose.foundation.layout.Column(
-                Modifier.fillMaxWidth().clickable { onOpen(com.music.spotui.ui.navigation.Routes.Friends.route) }
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-            ) {
-                Text(stringResource(R.string.friends_title), color = AppText, fontSize = 16.sp)
-                Text(stringResource(R.string.friends_detail), color = AppMuted, fontSize = 12.sp)
-            }
+            com.music.spotui.ui.components.SettingAction(stringResource(R.string.friends_title), stringResource(R.string.friends_detail)) { onOpen(com.music.spotui.ui.navigation.Routes.Friends.route) }
             // The Spotify account page (plan, privacy, devices), in the app's signed-in browser.
-            androidx.compose.foundation.layout.Column(
-                Modifier.fillMaxWidth().clickable {
-                    onDismiss()
-                    com.music.spotui.ui.screens.AccountBrowser.open(com.music.spotui.di.Graph.app, com.music.spotui.ui.screens.AccountBrowser.ACCOUNT_URL)
-                }.padding(horizontal = 20.dp, vertical = 10.dp),
-            ) {
-                Text(stringResource(R.string.account_page_title), color = AppText, fontSize = 16.sp)
-                Text(stringResource(R.string.account_page_detail), color = AppMuted, fontSize = 12.sp)
+            com.music.spotui.ui.components.SettingAction(stringResource(R.string.account_page_title), stringResource(R.string.account_page_detail)) {
+                onDismiss()
+                com.music.spotui.ui.screens.AccountBrowser.open(com.music.spotui.di.Graph.app, com.music.spotui.ui.screens.AccountBrowser.ACCOUNT_URL)
             }
-            val ctx = androidx.compose.ui.platform.LocalContext.current
             // About: version, Discord, source code and Ko-fi.
             var about by remember { androidx.compose.runtime.mutableStateOf(false) }
             if (about) com.music.spotui.ui.components.AboutSheet(onDismiss = { about = false })
-            androidx.compose.foundation.layout.Column(
-                Modifier.fillMaxWidth().clickable { about = true }.padding(horizontal = 20.dp, vertical = 10.dp),
-            ) {
-                Text(stringResource(R.string.creator_biography_section_title), color = AppText, fontSize = 16.sp)
-                Text(stringResource(R.string.about_detail), color = AppMuted, fontSize = 12.sp)
+            com.music.spotui.ui.components.SettingAction(stringResource(R.string.creator_biography_section_title), stringResource(R.string.about_detail)) { about = true }
+            com.music.spotui.ui.components.SettingAction(stringResource(R.string.connect_device_menu_logout), null) {
+                onDismiss()
+                com.music.spotui.di.SessionActions.logout(com.music.spotui.di.Graph.app)
             }
-            Text(
-                stringResource(R.string.connect_device_menu_logout),
-                color = AppText, fontSize = 16.sp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        onDismiss()
-                        com.music.spotui.di.SessionActions.logout(com.music.spotui.di.Graph.app)
-                    }
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
-            )
         }
     }
 }

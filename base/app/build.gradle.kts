@@ -80,7 +80,9 @@ android {
         debug {
             // Installs next to the release apps (own data, own sign-in).
             applicationIdSuffix = ".dev"
-            manifestPlaceholders["appLabel"] = "SoundScream"
+            // Named apart, so the two icons on the phone can't be mixed up.
+            manifestPlaceholders["appLabel"] = "Seam test"
+            manifestPlaceholders["launcherLabel"] = "Seam test"
             manifestPlaceholders["cliEnabled"] = "true"
         }
         release {
@@ -153,18 +155,13 @@ dependencies {
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.client.encoding)
     implementation(libs.ktor.serialization.json)
-    // Looping Spotify Canvas video on the now-playing screen
+    // Local files and extension audio
     implementation("androidx.media3:media3-exoplayer:1.8.0")
-    implementation("androidx.media3:media3-exoplayer-dash:1.8.0")
     // Installs the Baseline Profiles shipped by Compose & co. on sideloaded builds
     // (faster start, less jank; Play does this itself for store installs).
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
-    // YouTube music videos (search + streams), as in Spotui / NewPipe.
-    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.5")
     implementation(libs.okhttp)
-    implementation("androidx.media3:media3-ui:1.8.0")
     implementation("androidx.media3:media3-datasource:1.8.0")
-    implementation("androidx.media3:media3-database:1.8.0")
 
 
 

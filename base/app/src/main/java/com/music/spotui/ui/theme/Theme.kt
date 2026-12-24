@@ -61,26 +61,25 @@ fun SpotuiTheme(
 ) {
     val energy by app.myspoti.power.EnergySettings.state.collectAsStateWithLifecycle()
     val policy = energy.policy
-    androidx.compose.runtime.LaunchedEffect(policy.videoMaxHeight, policy.allowBackgroundLookups) {
-        com.music.spotui.video.MusicVideoController.onEnergyPolicyChanged()
-    }
     // Dark only, like Spotify: a saved choice from the withdrawn light palette is ignored.
     val visualScheme: ColorScheme = spotifyColorScheme(AppAccent)
     val view = LocalView.current
+    val darkStatus = Seam.playerStatusIcons ?: false
+    val darkNav = Seam.playerNavIcons ?: Seam.darkNavIcons
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
             window.attributes = window.attributes.apply { preferredRefreshRate = policy.displayRefreshCap }
             window.statusBarColor = Color.Transparent.toArgb()
-            // White icons on the dark palette.
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
+            // White icons on the dark pages, dark ones on a light field (see Seam).
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = darkStatus
             // B19: the navigation bar was left to the system — a white band under the always-dark
             // UI (reported in the modal sheets, where the bar was opaque) with dark icons on it.
             window.navigationBarColor = Color.Transparent.toArgb()
             // Without this Android lays its own translucent scrim on a transparent bar (API 29+),
             // which showed as a differently coloured strip under the full-screen Canvas.
             window.isNavigationBarContrastEnforced = false
-            WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = false
+            WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = darkNav
             // Behind the first frame and under overscroll: the palette's page colour.
             window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(AppBackground.toArgb()))
         }
@@ -89,13 +88,13 @@ fun SpotuiTheme(
     MaterialTheme(
         colorScheme = visualScheme,
         typography = Typography,
-        // Rounder Material components (dialogs, menus, text fields, cards) to match the screens.
+        // Softly rounded Material components (dialogs, menus, sheets, cards).
         shapes = androidx.compose.material3.Shapes(
-            extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-            small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-            medium = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-            large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-            extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+            extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+            small = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
+            medium = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
+            large = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+            extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
         ),
     ) {
         // Bare Text() uses LocalTextStyle, which MaterialTheme does NOT derive
@@ -104,7 +103,7 @@ fun SpotuiTheme(
         androidx.compose.material3.ProvideTextStyle(
             value = androidx.compose.material3.LocalTextStyle.current.copy(
                 fontFamily = Montserrat,
-                letterSpacing = (-0.2).sp,
+                letterSpacing = 0.sp,
             ),
             content = content,
         )

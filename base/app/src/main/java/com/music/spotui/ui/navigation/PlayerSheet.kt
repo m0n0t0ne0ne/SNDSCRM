@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -36,6 +37,31 @@ object PlayerSheet {
 
     /** The mini player's top edge in the window (px), where the player rises from and goes back to. */
     var miniTop by mutableFloatStateOf(0f)
+
+    /** The song row is being pulled up: how far the player has come (0 .. 1). null: no finger on it. */
+    var drag by mutableStateOf<Float?>(null)
+        private set
+
+    fun dragStart() { if (!open.value) drag = 0f }
+
+    fun dragBy(dy: Float) {
+        val d = drag ?: return
+        if (miniTop > 0f) drag = (d - dy / miniTop).coerceIn(0f, 1f)
+    }
+
+    /** Let go: far enough or flicked up, the player goes on opening; else it sinks back. */
+    fun dragEnd(velocity: Float, flick: Float) {
+        val d = drag ?: return
+        open.value = opensAfterPull(d, velocity, flick)
+        drag = null
+    }
+}
+
+/** Whether a pull of the song row that ended at [pulled] (0 .. 1) with this vertical speed opens the player. */
+internal fun opensAfterPull(pulled: Float, velocity: Float, flick: Float): Boolean = when {
+    velocity < -flick -> pulled > 0f
+    velocity > flick -> false
+    else -> pulled > .16f
 }
 
 /**
@@ -75,8 +101,13 @@ fun PlayerOverlay(navController: NavController) {
     val settled = remember { mutableStateOf(false) }
     // "Remove animations": the player is there, or gone, at once.
     val reduce = com.music.spotui.ui.look.rememberReduceMotion()
-    LaunchedEffect(open) {
-        if (open) {
+    val pulling = PlayerSheet.drag != null
+    LaunchedEffect(open, pulling) {
+        if (pulling) {
+            shown = true
+            settled.value = false
+            snapshotFlow { PlayerSheet.drag }.collect { d -> if (d != null) progress.snapTo(d) }
+        } else if (open) {
             shown = true
             settled.value = false
             // Two frames for the player's first composition and layout before the clock runs.

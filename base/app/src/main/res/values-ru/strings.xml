@@ -15,7 +15,6 @@
 
 
     <string name="energy_saver_title">Экономия заряда</string>
-    <string name="energy_saver_summary">Canvas выключен, видео и анимации легче</string>
     <string name="video_fullscreen_enter">На весь экран</string>
     <string name="video_fullscreen_exit">Выйти из полноэкранного режима</string>
     <string name="playback_seek_description">Позиция воспроизведения</string>

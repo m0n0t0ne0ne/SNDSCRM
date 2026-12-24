@@ -13,4 +13,11 @@ import androidx.compose.ui.unit.dp
  * staying under them.
  */
 @Composable
-fun bottomBarsSpace(): Dp = 172.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+fun bottomBarsSpace(): Dp = 118.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+/** The bottom bar's own height, for what sits right on top of it. */
+@Composable
+fun bottomBarsHeight(): Dp {
+    val song = if (com.music.spotui.di.Graph.currentSongState.title.value.isNotBlank()) 54.dp else 0.dp
+    return song + com.music.spotui.ui.navigation.TabsHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+}

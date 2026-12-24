@@ -294,8 +294,9 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
         scope.launch {
             bridge.events.collect { (type, payload) ->
                 when (type) {
-                    "state" -> onState(playerState(payload))
-                    "queue" -> queue(payload)?.let { q ->
+                    "state" -> onState(marked(playerState(payload)))
+                    "queue" -> queue(payload)?.let { got ->
+                        val q = got.copy(nextUp = autoplay.marked(_state.value?.contextUri, got.nextUp))
                         autoplay.note(_state.value?.contextUri, q.nextUp)
                         _queue.value = q.copy(nextUp = q.nextUp.filter { it.kind != ItemKind.AD })
                     }
@@ -2604,10 +2605,16 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
             .onFailure { bridge.logger?.invoke("audio quality $level not set: ${it.message}") }
     }
 
+    /** [s] with the similar songs the page left unmarked marked (see [AutoplayRules.marked]). */
+    private fun marked(s: PlayerState?): PlayerState? = s?.let {
+        val (item, next) = autoplay.marked(it.contextUri, listOf(it.item, it.next))
+        it.copy(item = item, next = next)
+    }
+
     /** Pulls the state once, e.g. right after the bridge is ready. */
     suspend fun refresh() {
-        onState(playerState(bridge.call("player.state") as? JsonObject))
-        _queue.value = queue(bridge.call("player.queue"))
+        onState(marked(playerState(bridge.call("player.state") as? JsonObject)))
+        _queue.value = queue(bridge.call("player.queue"))?.let { q -> q.copy(nextUp = autoplay.marked(_state.value?.contextUri, q.nextUp)) }
     }
 
     companion object {

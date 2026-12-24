@@ -2,21 +2,22 @@ package com.music.spotui.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 
 /*
- * Modern palette: the same black-and-green identity, with the flat #121212 greys replaced by
- * a slightly cool, layered set of surfaces. Each step up reads as "raised" through value, not
+ * The dark pages: near-black with a breath of the playing cover's colour (see Seam), and a
+ * layered set of surfaces. Each step up reads as "raised" through value, not
  * through borders, so cards and sheets separate cleanly without looking boxed in.
  */
 val AppBackground: Color get() =
-    if (app.myspoti.power.EnergySettings.oledBlack) Color.Black else Color(0xFF0E0E10)
+    if (app.myspoti.power.EnergySettings.oledBlack) Color.Black else lerp(Color(0xFF0E0D0E), Seam.field, .05f)
 val GridBackground: Color get() = tone(0xFF2A2A2A)
-/** The accent (Spotify green, or the colour a supporter chose). */
+/** The accent: the playing cover's, or the fixed colour chosen in Settings. */
 val AppPalette: Color get() = AppAccent
-val AppAccent: Color get() = com.music.spotui.data.api.SupportReminder.accentColor
+val AppAccent: Color get() = if (Seam.accentFromCover) Seam.accent else com.music.spotui.data.api.SupportReminder.accentColor
 
 /** Primary text and icons. */
 val AppText: Color = Color(0xFFF5F5F7)
@@ -24,6 +25,8 @@ val AppText: Color = Color(0xFFF5F5F7)
 val AppMuted: Color = Color(0xFFA7A7AE)
 /** Destructive actions (delete, leave, block) and failures shown as text. */
 val AppDestructive = Color(0xFFF15E6C)
+/** Secondary text that takes a little of what it is on: the page's grey looked cold on coloured glass. */
+val AppSoft: Color = AppText.copy(alpha = .70f)
 /** What a tint is mixed with to make a header. */
 val AppShade: Color = Color.Black
 
@@ -32,7 +35,7 @@ val AppShade: Color = Color.Black
  * (#181818 ... #3E3E3E); each is mapped here to its step in the modern surface scale, so the
  * whole app picks up the new surfaces from this one place. Unknown values pass through.
  */
-fun tone(argb: Long): Color = Color(MODERN_TONES[argb] ?: argb)
+fun tone(argb: Long): Color = MODERN_TONES[argb]?.let { lerp(Color(it), Seam.field, .06f) } ?: Color(argb)
 
 private val MODERN_TONES: Map<Long, Long> = mapOf(
     0xFF121212 to 0xFF0E0E10, // page
@@ -53,18 +56,16 @@ private val MODERN_TONES: Map<Long, Long> = mapOf(
 /** The cover's colour as a page header: darkened toward the page, so the title stays readable. */
 fun headerTint(tint: Color, amount: Float): Color = lerp(tint, AppBackground, amount)
 
-/** Corner radii, from list thumbnails up to sheets. */
+/** Shapes: barely rounded covers, softer the larger they are. */
 object AppShapes {
     /** Track and queue thumbnails. */
-    val Thumb: Shape = RoundedCornerShape(8.dp)
+    val Thumb: Shape = RoundedCornerShape(6.dp)
     /** Shortcut tiles, chips' squarer cousins, small cards. */
-    val Tile: Shape = RoundedCornerShape(10.dp)
+    val Tile: Shape = RoundedCornerShape(6.dp)
     /** Album, playlist and mix covers in carousels and headers. */
-    val Cover: Shape = RoundedCornerShape(12.dp)
+    val Cover: Shape = RoundedCornerShape(8.dp)
     /** The big cover in the full player. */
-    val CoverLarge: Shape = RoundedCornerShape(18.dp)
-    /** The floating mini player. */
-    val MiniPlayer: Shape = RoundedCornerShape(14.dp)
+    val CoverLarge: Shape = RectangleShape
     /** Bottom sheets and dialogs (top corners). */
     val Sheet: Shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     /** Fully rounded: pills and chips. */

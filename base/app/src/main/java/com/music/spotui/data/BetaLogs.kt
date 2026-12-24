@@ -34,7 +34,7 @@ object BetaLogs {
     /** The app's log tags (Myspoti = the Web Player bridge). */
     private val TAGS = listOf(
         "Myspoti", "MspPlayer", "Api", "player", "Offline", "OfflineLists", "Extensions",
-        "DashFlacRemux", "SpotifySync", "LyricsApi", "LyricTranslate", "MusicVideo",
+        "DashFlacRemux", "SpotifySync", "LyricsApi", "LyricTranslate",
         "ScreenCache", "AppUpdater",
     )
 
@@ -42,7 +42,6 @@ object BetaLogs {
     private val noise = listOf(
         Regex("console WARNING: The resource .* was preloaded"),
         Regex("page net: .*\"status\":200"),
-        Regex("MusicVideo: decode "),
         Regex("^-+ beginning of "),
     )
 

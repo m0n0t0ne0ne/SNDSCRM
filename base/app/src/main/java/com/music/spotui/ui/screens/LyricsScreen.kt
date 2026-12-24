@@ -104,6 +104,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.music.spotui.data.api.LyricsApi
 import com.music.spotui.data.entity.LyricLine
@@ -112,6 +114,8 @@ import com.music.spotui.data.preferences.getLyricTranslateLang
 import com.music.spotui.data.preferences.isLyricsExtraSources
 import com.music.spotui.data.preferences.setLyricsExtraSources
 import com.music.spotui.di.SongPlayer
+import com.music.spotui.ui.components.fadingEnds
+import com.music.spotui.ui.components.melt
 import com.music.spotui.ui.components.rememberFrameClock
 import com.music.spotui.ui.viewmodel.LyricsViewModel
 import app.myspoti.engine.R
@@ -119,45 +123,18 @@ import kotlinx.coroutines.delay
 import java.util.Locale
 
 /**
- * Spotify's lyrics, as the official Android app shows them: the lyrics card in the
- * Now Playing scroll and the full-screen view, both on the track's own colour
- * (color-lyrics `colors`). Sung and current lines are in the highlight colour,
+ * Spotify's lyrics: under the player, in its scroll, and the full-screen view, both on the
+ * cover's colour like the rest of the player (see Seam). Sung and current lines are in the highlight colour,
  * upcoming lines in the text colour; tapping a line seeks to it.
  */
 
-/** The three colours of a lyrics view: background, upcoming text, sung / current text. */
-private data class LyricsPalette(val background: Color, val text: Color, val highlight: Color)
+/** The colours of a lyrics view: the page's, upcoming text, sung / current text; [sheet] for the sheets opened from it. */
+private data class LyricsPalette(val background: Color, val text: Color, val highlight: Color, val sheet: Color)
 
-private fun paletteFor(lyrics: Lyrics?, accent: Color): LyricsPalette {
-    lyrics?.colors?.let { c ->
-        // Spotify's colours for the song, with the sung white kept readable: on some songs the
-        // background is light enough for white words to fade into it (reported on one song,
-        // fine on another). The background is darkened only as much as that takes.
-        val hi = Color(c.highlight)
-        var bg = Color(c.background)
-        var step = 0
-        while (contrast(hi, bg) < MIN_CONTRAST && step < 8) { bg = lerp(bg, if (hi.luminance() > 0.5f) Color.Black else Color.White, 0.12f); step++ }
-        // Upcoming lines (often black in Spotify's colours) stay readable on that background too.
-        val text = Color(c.text).let { t -> if (contrast(t.copy(alpha = 1f), bg) < 1.8f) hi.copy(alpha = 0.55f) else t }
-        return LyricsPalette(bg, text, hi)
-    }
-    // No Spotify colours (fallback source): the artwork colour, like Spotify's own fallback.
-    val bg = lerp(accent, Color.Black, 0.15f)
-    // B23: upcoming lines were black at 55 % — invisible on a dark (AMOLED) card. On a dark
-    // background they are drawn in a slightly dimmed white instead, the sung lines staying
-    // the full highlight colour.
-    val text = if (bg.luminance() > 0.35f) Color.Black.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.72f)
-    return LyricsPalette(bg, text, Color.White)
+/** The player's own colour and ink: full for what is sung, held back for what is to come. */
+private fun paletteFor(field: Color): LyricsPalette = com.music.spotui.ui.theme.SeamColors(field).let {
+    LyricsPalette(field, it.quiet, it.ink, com.music.spotui.ui.theme.shadeOf(field))
 }
-
-/** WCAG contrast ratio of two colours (1 = the same, 21 = black on white). */
-private fun contrast(a: Color, b: Color): Float {
-    val la = a.luminance(); val lb = b.luminance()
-    return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
-}
-
-/** What the sung (and karaoke) words need against the background to read at a glance. */
-private const val MIN_CONTRAST = 3.2f
 
 /** Playback position, re-read on every frame while playing (smooth word highlight). */
 @Composable
@@ -309,8 +286,8 @@ private fun LyricLineText(
                     // The words to come keep the colour of the lines to come; sung, they turn white.
                     color = palette.text,
                     fontSize = fontSize,
-                    lineHeight = fontSize * 1.25f,
-                    fontWeight = FontWeight.Bold,
+                    lineHeight = fontSize * 1.22f,
+                    fontFamily = com.music.spotui.ui.theme.AppSansTitle,
                     onTextLayout = { layout = it },
                     modifier = underline,
                 )
@@ -318,8 +295,8 @@ private fun LyricLineText(
                     text = shown,
                     color = palette.highlight,
                     fontSize = fontSize,
-                    lineHeight = fontSize * 1.25f,
-                    fontWeight = FontWeight.Bold,
+                    lineHeight = fontSize * 1.22f,
+                    fontFamily = com.music.spotui.ui.theme.AppSansTitle,
                     onTextLayout = { fill = it },
                     modifier = Modifier.drawWithContent {
                         val l = fill ?: return@drawWithContent
@@ -343,8 +320,8 @@ private fun LyricLineText(
                 text = line.text,
                 color = color,
                 fontSize = fontSize,
-                lineHeight = fontSize * 1.25f,
-                fontWeight = FontWeight.Bold,
+                lineHeight = fontSize * 1.22f,
+                fontFamily = com.music.spotui.ui.theme.AppSansTitle,
                 onTextLayout = { layout = it },
                 modifier = underline,
             )
@@ -357,7 +334,7 @@ private fun LyricLineText(
             Text(
                 text = translation.orEmpty(),
                 color = color.copy(alpha = color.alpha * 0.7f),
-                fontSize = 15.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Normal,
                 modifier = Modifier.padding(top = 2.dp),
             )
@@ -383,13 +360,44 @@ private fun Modifier.revealIn(reveal: (() -> Float)?, start: Float, riseDp: Floa
         translationY = (1f - a) * riseDp.dp.toPx()
     }
 
+/**
+ * The line being sung, under the title in the player; a tap opens the lyrics. Nothing for a song
+ * without timed lyrics but the way in, when it has any at all.
+ */
+@Composable
+fun CurrentLyricLine(title: String, artist: String, ink: Color, onOpen: () -> Unit) {
+    val vm: LyricsViewModel = viewModel()
+    val l = (rememberLyricsState(vm, title, artist) as? LyricsViewModel.State.Loaded)?.lyrics ?: return
+    // A line lasts seconds: four looks a second, and only a new line recomposes.
+    val frame = rememberFrameClock(com.music.spotui.di.Graph.currentSongState.playingState.value, fps = 4)
+    val active by remember(l) { derivedStateOf {
+        frame.value; activeIndexFor(l, (SongPlayer.getCurrentPosition() - com.music.spotui.di.OutputLag.ms()).coerceAtLeast(0L))
+    } }
+    val line = l.lines.getOrNull(active)?.text?.takeIf { it.isNotBlank() }
+        ?: if (l.synced) "♪" else stringResource(R.string.lyrics_card_title)
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = Modifier.fillMaxSize()
+            .clickable(remember { MutableInteractionSource() }, null, onClickLabel = stringResource(R.string.lyrics_fullscreen), onClick = onOpen)
+            .padding(horizontal = 24.dp),
+    ) {
+        androidx.compose.animation.Crossfade(line, animationSpec = tween(260), label = "lyricLine") {
+            Text(it, color = ink, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
 /** Full-screen lyrics (Spotify's "Lyrics" view). [reveal] drives the staggered entrance, null = all shown. */
+@OptIn(com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi::class)
 @Composable
 fun LyricsScreen(
     title: String,
     artist: String,
     album: String,
-    accentColor: Color,
+    /** The cover's colour, as the player uses it. */
+    field: Color,
+    /** The cover: a trace of it at the top. */
+    cover: String,
     onClose: () -> Unit,
     reveal: (() -> Float)? = null,
 ) {
@@ -397,8 +405,7 @@ fun LyricsScreen(
     val vm: LyricsViewModel = viewModel()
     val state = rememberLyricsState(vm, title, artist)
     val lyrics = (state as? LyricsViewModel.State.Loaded)?.lyrics
-    val palette = paletteFor(lyrics, accentColor)
-    val bg by animateColorAsState(palette.background, tween(300), label = "lyricsBg")
+    val palette = paletteFor(field)
     val playing = com.music.spotui.di.Graph.currentSongState.playingState.value
     val position = rememberPosition(playing)
     val targetLanguage = getLyricTranslateLang(context).ifBlank { Locale.getDefault().language.ifBlank { "en" } }
@@ -418,12 +425,21 @@ fun LyricsScreen(
         if (meaning == null) com.music.spotui.data.api.GeniusMeaning.prefetch(trackId, title, artist, lang)
     }
 
+    // The background comes in over the first instants so the card's own lines
+    // dissolve under it instead of vanishing on the first frame.
+    Box(
+        Modifier.fillMaxSize()
+            .graphicsLayer { alpha = if (reveal == null) 1f else (reveal() / 0.08f).coerceIn(0f, 1f) }
+            .background(field),
+    ) {
+        com.bumptech.glide.integration.compose.GlideImage(
+            model = cover, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.fillMaxWidth().height(240.dp).graphicsLayer { alpha = .26f }.melt(field, fade = 1f),
+        )
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
-            // The background comes in over the first instants so the card's own lines
-            // dissolve under it instead of vanishing on the first frame.
-            .drawBehind { drawRect(bg, alpha = if (reveal == null) 1f else (reveal() / 0.08f).coerceIn(0f, 1f)) }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
             .statusBarsPadding()
             .navigationBarsPadding(),
@@ -431,7 +447,7 @@ fun LyricsScreen(
         // ── Header: close, title / artist, more ──
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp).revealIn(reveal, 0.3f, 8f),
+            modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp).revealIn(reveal, 0.3f, 8f),
         ) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -442,8 +458,8 @@ fun LyricsScreen(
                 Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.lyrics_fullscreen_close_button_readout_value), tint = palette.highlight, modifier = Modifier.size(32.dp))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                Text(title, color = palette.highlight, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(artist, color = palette.highlight.copy(alpha = 0.75f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, color = palette.highlight, fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(artist, color = palette.highlight.copy(alpha = 0.84f), fontSize = 14.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             meaning?.takeIf { !it.about.isNullOrBlank() }?.let { m ->
                 Box(
@@ -454,7 +470,7 @@ fun LyricsScreen(
                 ) {
                     Icon(Icons.Outlined.Lightbulb, contentDescription = stringResource(R.string.lyrics_meaning_title), tint = palette.highlight)
                 }
-                if (meaningOpen) com.music.spotui.ui.components.AboutSheet(m, palette.background) { meaningOpen = false }
+                if (meaningOpen) com.music.spotui.ui.components.AboutSheet(m, palette.sheet) { meaningOpen = false }
             }
             Box {
                 Box(
@@ -463,7 +479,7 @@ fun LyricsScreen(
                         interactionSource = remember { MutableInteractionSource() }, indication = null,
                     ) { menu = true },
                 ) {
-                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.content_description_context_menu), tint = palette.highlight)
+                    Icon(com.music.spotui.ui.components.SeamIcons.more, contentDescription = stringResource(R.string.content_description_context_menu), tint = palette.highlight)
                 }
                 LyricsMenu(
                     expanded = menu,
@@ -490,7 +506,7 @@ fun LyricsScreen(
                 // Lines Genius explains: lightly underlined, held to read the explanation.
                 val notes = remember(l, meaning) { meaning?.let { m -> com.music.spotui.ui.components.notesByLine(m, l.lines.map { it.text }) }.orEmpty() }
                 val m = meaning
-                noteOpen?.let { n -> if (m != null) com.music.spotui.ui.components.NoteSheet(m, n, palette.background) { noteOpen = null } }
+                noteOpen?.let { n -> if (m != null) com.music.spotui.ui.components.NoteSheet(m, n, palette.sheet) { noteOpen = null } }
                 // Translation is requested by onTranslate; do not upload lyrics on screen entry.
                 val active by remember(l) { derivedStateOf { activeIndexFor(l, position()) } }
                 // Other lyrics for the same song (Spotify's lines, then the word-timed ones; or the
@@ -511,9 +527,9 @@ fun LyricsScreen(
                     AutoFollow(listState, active, offsetPx, enabled = l.synced)
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(24.dp, 8.dp, 24.dp, 48.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier.fillMaxSize().fadingEnds(),
+                        contentPadding = PaddingValues(24.dp, 24.dp, 24.dp, 96.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
                     ) {
                         if (notes.isNotEmpty() && !hintSeen) item(key = "genius-hint") {
                             Text(
@@ -535,7 +551,7 @@ fun LyricsScreen(
                                 line = line,
                                 state = lineState(l, i, active),
                                 palette = palette,
-                                fontSize = 24.sp,
+                                fontSize = 29.sp,
                                 position = position,
                                 translation = if (state.showTranslation) state.translations?.getOrNull(i) else null,
                                 onTap = if (l.synced) ({ jumpTo(it) }) else null,
@@ -633,23 +649,25 @@ private fun LyricsMenu(
     }
 }
 
+/** A word with its icon; underlined while on, like the filters elsewhere. */
 @Composable
-private fun LyricsChip(label: String, icon: Int, active: Boolean, loading: Boolean, palette: LyricsPalette, onClick: () -> Unit) {
+private fun LyricsAction(label: String, icon: Int?, active: Boolean, loading: Boolean, ink: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (active) palette.highlight else Color.Black.copy(alpha = 0.22f))
+        modifier = modifier
             .clickable(enabled = !loading, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .height(48.dp)
+            .drawBehind { if (active) drawRect(ink, Offset(0f, size.height - 9.dp.toPx()), Size(size.width, 1.5.dp.toPx())) },
     ) {
-        if (loading) CircularProgressIndicator(color = palette.highlight, strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
-        else Icon(painterResource(icon), contentDescription = null, tint = if (active) palette.background else palette.highlight, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(label, color = if (active) palette.background else palette.highlight, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        if (loading) CircularProgressIndicator(color = ink, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+        else if (icon == null) Icon(com.music.spotui.ui.components.SeamIcons.share, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+        else Icon(painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label, color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
+/** The words' bottom edge is the seek bar, as the cover's is in the player; the controls hang under it. */
 @Composable
 private fun LyricsControls(
     palette: LyricsPalette,
@@ -663,68 +681,39 @@ private fun LyricsControls(
 ) {
     val durationMs = SongPlayer.getDuration().coerceAtLeast(0L)
     val playing = com.music.spotui.di.Graph.currentSongState.playingState.value
-    Column(modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 10.dp)) {
-            LyricsChip(stringResource(R.string.lyrics_fullscreen_chip_label_share), R.drawable.ic_share, false, false, palette, onShare)
-            if (showTranslate) LyricsChip(stringResource(R.string.lyrics_fullscreen_chip_label_translate), R.drawable.ic_translate_lyrics, translationActive, translating, palette, onTranslate)
-        }
-        LyricsSeekBar(
-            progress = { if (durationMs > 0) (position().toFloat() / durationMs).coerceIn(0f, 1f) else 0f },
-            color = palette.highlight,
-            onSeek = { SongPlayer.seekTo((durationMs * it).toLong()) },
+    val colors = com.music.spotui.ui.theme.SeamColors(palette.background, palette.highlight)
+    var drag by remember { mutableStateOf<Float?>(null) }
+    Column(modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        com.music.spotui.ui.components.SeamSeekBar(
+            fraction = { drag ?: if (durationMs > 0) (position().toFloat() / durationMs).coerceIn(0f, 1f) else 0f },
+            clock = { f -> formatLyricsTime((f * durationMs).toLong()) },
+            total = formatLyricsTime(durationMs),
+            colors = colors,
+            onDrag = { drag = it },
+            onRelease = { drag?.let { SongPlayer.seekTo((durationMs * it).toLong()) }; drag = null },
         )
-        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            val pos by remember { derivedStateOf { position() / 1000 } }
-            Text(formatLyricsTime(pos * 1000), color = palette.highlight.copy(alpha = 0.75f), fontSize = 12.sp)
-            Text(formatLyricsTime(durationMs), color = palette.highlight.copy(alpha = 0.75f), fontSize = 12.sp)
-        }
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .padding(top = 4.dp)
-                .size(60.dp)
-                .clip(CircleShape)
-                .background(palette.highlight)
-                .pressable(0.92f) { if (SongPlayer.isPlaying()) SongPlayer.pause() else SongPlayer.play() },
-        ) {
-            com.music.spotui.ui.components.PlayPauseIcon(
-                playing = playing,
-                contentDescription = if (playing) stringResource(R.string.content_description_pause_button) else stringResource(R.string.content_description_play_button),
-                tint = palette.background,
-                modifier = Modifier.size(30.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun LyricsSeekBar(progress: () -> Float, color: Color, onSeek: (Float) -> Unit) {
-    var widthPx by remember { mutableStateOf(1f) }
-    var dragging by remember { mutableStateOf(false) }
-    var dragValue by remember { mutableStateOf(0f) }
-    val dragState = rememberDraggableState { delta -> dragValue = (dragValue + delta / widthPx).coerceIn(0f, 1f) }
-    Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(24.dp)
-            .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
-            .pointerInput(widthPx) {
-                detectTapGestures { onSeek((it.x / widthPx).coerceIn(0f, 1f)) }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+            Box(Modifier.weight(1f)) {
+                LyricsAction(stringResource(R.string.lyrics_fullscreen_chip_label_share), null, false, false, colors.ink, onClick = onShare)
             }
-            .draggable(
-                state = dragState,
-                orientation = Orientation.Horizontal,
-                onDragStarted = { dragging = true; dragValue = progress() },
-                onDragStopped = { dragging = false; onSeek(dragValue) },
-            ),
-    ) {
-        val value = if (dragging) dragValue else progress()
-        val h = 3.dp.toPx()
-        val y = size.height / 2f
-        drawRoundRect(color.copy(alpha = 0.3f), Offset(0f, y - h / 2), Size(size.width, h), CornerRadius(h / 2))
-        drawRoundRect(color, Offset(0f, y - h / 2), Size(size.width * value, h), CornerRadius(h / 2))
-        drawCircle(color, radius = 6.dp.toPx(), center = Offset(size.width * value, y))
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .padding(horizontal = 8.dp)
+                    .size(72.dp)
+                    .pressable(0.92f) { if (SongPlayer.isPlaying()) SongPlayer.pause() else SongPlayer.play() },
+            ) {
+                com.music.spotui.ui.components.PlayPauseIcon(
+                    playing = playing,
+                    contentDescription = if (playing) stringResource(R.string.content_description_pause_button) else stringResource(R.string.content_description_play_button),
+                    tint = colors.ink,
+                    modifier = Modifier.size(50.dp),
+                )
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                if (showTranslate) LyricsAction(stringResource(R.string.lyrics_fullscreen_chip_label_translate), R.drawable.ic_translate_lyrics, translationActive, translating, colors.ink, onClick = onTranslate)
+            }
+        }
     }
 }
 
@@ -745,7 +734,8 @@ fun InlineLyrics(
     title: String,
     artist: String,
     album: String,
-    accentColor: Color,
+    /** The cover's colour, as the player uses it. */
+    field: Color,
     onExpand: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -753,51 +743,50 @@ fun InlineLyrics(
     val state = rememberLyricsState(vm, title, artist)
     val s = state as? LyricsViewModel.State.Loaded ?: return
     val l = s.lyrics
-    val palette = paletteFor(l, accentColor)
+    val palette = paletteFor(field)
     val position = rememberPosition(com.music.spotui.di.Graph.currentSongState.playingState.value)
     val active by remember(l) { derivedStateOf { activeIndexFor(l, position()) } }
     val listState = rememberLazyListState()
     LaunchedEffect(active, l) {
         if (l.synced && active >= 0) listState.animateScrollToItem((active - 1).coerceAtLeast(0))
     }
+    val ink = palette.highlight
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp, 8.dp, 16.dp, 40.dp)
             // The card's live bounds are read when the lyrics open / close (see LyricsOverlay).
             .onGloballyPositioned { LyricsCardAnchor.coords = it }
-            .clip(RoundedCornerShape(12.dp))
-            .background(palette.background)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onExpand() }
-            .padding(16.dp),
+            .padding(bottom = 24.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                stringResource(if (l.uncapped) R.string.lyrics_card_title else R.string.lyrics_card_title_preview),
-                color = palette.highlight,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f),
-            )
-            CardIconButton(palette, stringResource(R.string.lyrics_share), { Icon(painterResource(R.drawable.ic_share), null, tint = palette.highlight, modifier = Modifier.size(16.dp)) }) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp, start = 12.dp, end = 12.dp)) {
+            CardIconButton(stringResource(R.string.lyrics_share), { Icon(com.music.spotui.ui.components.SeamIcons.share, null, tint = ink, modifier = Modifier.size(22.dp)) }) {
                 shareLyrics(context, title, artist, l.lines.getOrNull(active)?.text)
             }
-            Spacer(Modifier.width(8.dp))
-            CardIconButton(palette, stringResource(R.string.lyrics_fullscreen), { Icon(Icons.Default.OpenInFull, null, tint = palette.highlight, modifier = Modifier.size(16.dp)) }, onExpand)
+            Text(
+                stringResource(if (l.uncapped) R.string.lyrics_card_title else R.string.lyrics_card_title_preview),
+                color = ink,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            CardIconButton(stringResource(R.string.lyrics_fullscreen), { Icon(Icons.Default.OpenInFull, null, tint = ink, modifier = Modifier.size(20.dp)) }, onExpand)
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(20.dp))
         LazyColumn(
             state = listState,
             userScrollEnabled = false,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxWidth().height(CARD_LINES_HEIGHT),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(CARD_LINES_HEIGHT).fadingEnds(top = 0f, bottom = .3f),
         ) {
             itemsIndexed(l.lines, key = { i, _ -> i }) { i, line ->
                 LyricLineText(
                     line = line,
                     state = lineState(l, i, active),
                     palette = palette,
-                    fontSize = 22.sp,
+                    fontSize = 26.sp,
                     position = position,
                     translation = null,
                     onTap = null,
@@ -808,26 +797,22 @@ fun InlineLyrics(
             Spacer(Modifier.height(16.dp))
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(50))
+                    .padding(horizontal = 16.dp)
                     .background(palette.highlight)
                     .clickable { onExpand() }
-                    .padding(16.dp, 8.dp),
+                    .padding(16.dp, 12.dp),
             ) {
-                Text(stringResource(R.string.lyrics_card_show_lyrics_button), color = palette.background, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.lyrics_card_show_lyrics_button), color = palette.background, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
 }
 
 @Composable
-private fun CardIconButton(palette: LyricsPalette, description: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
+private fun CardIconButton(description: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(32.dp)
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.25f))
-            .clickable(onClick = onClick),
+        modifier = Modifier.size(48.dp).clickable(onClickLabel = description, onClick = onClick).semantics { contentDescription = description },
     ) { icon() }
 }
 
@@ -840,12 +825,12 @@ private class LyricsWindow(private val rect: Rect, private val radius: Float) : 
         Outline.Rounded(RoundRect(rect, CornerRadius(radius)))
 }
 
-private val CARD_CORNER = 12.dp
+private val CARD_CORNER = 0.dp
 
 /**
  * Hosts [LyricsScreen] as a container transform: the screen is laid out once at full size and
- * revealed through a window that grows from the inline card's bounds (position, size, corner
- * radius, same colour) to the whole page, while its lines rise in staggered; closing plays
+ * revealed through a window that grows from the inline card's bounds (position, size,
+ * same colour) to the whole page, while its lines rise in staggered; closing plays
  * it backwards into the card. Only graphicsLayer / draw state moves per frame, no recomposition.
  * Without a visible card (scrolled away) it slides up as it always did.
  */
@@ -855,7 +840,10 @@ fun LyricsOverlay(
     title: String,
     artist: String,
     album: String,
-    accentColor: Color,
+    /** The cover's colour, as the player uses it. */
+    field: Color,
+    /** The cover: a trace of it at the top. */
+    cover: String,
     onClose: () -> Unit,
 ) {
     val progress = remember { Animatable(0f) }
@@ -916,7 +904,8 @@ fun LyricsOverlay(
                 title = title,
                 artist = artist,
                 album = album,
-                accentColor = accentColor,
+                field = field,
+                cover = cover,
                 onClose = onClose,
                 reveal = if (window == null) null else ({ progress.value }),
             )

@@ -153,12 +153,12 @@ fun SpotifyCodeSheet(target: ShareTarget, onDismiss: () -> Unit) {
     }
     val bars = SpotifyCode.barsOn(background)
     val text = if (bars == "black") Color.Black else AppText
-    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = tone(0xFF121212)) {
+    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             // The card: cover, name, and the code under them, all on the cover's colour.
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth(0.82f).clip(RoundedCornerShape(16.dp)).background(background).padding(20.dp),
+                modifier = Modifier.fillMaxWidth(0.82f).clip(RoundedCornerShape(6.dp)).background(background).padding(20.dp),
             ) {
                 if (target.coverUri.isNotBlank()) GlideImage(
                     model = app.myspoti.host.android.Covers.large(target.coverUri), contentDescription = null, contentScale = ContentScale.Crop, transition = CrossFade,
@@ -179,7 +179,7 @@ fun SpotifyCodeSheet(target: ShareTarget, onDismiss: () -> Unit) {
                 modifier = Modifier.padding(top = 12.dp))
             // The link itself, under the code.
             Text(target.link, color = AppText.copy(alpha = 0.85f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(tone(0xFF2A2A2A))
+                modifier = Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(tone(0xFF2A2A2A))
                     .clickable { copy(context, target.link) }.padding(horizontal = 14.dp, vertical = 12.dp))
             Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                 ShareAction(Icons.Outlined.ContentCopy, stringResource(R.string.copy_link)) { copy(context, target.link); onDismiss() }
@@ -202,7 +202,7 @@ private fun copy(context: Context, link: String) {
 
 @Composable
 private fun ShareAction(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(96.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(vertical = 6.dp)) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(96.dp).clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick).padding(vertical = 6.dp)) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(52.dp).clip(CircleShape).background(tone(0xFF2A2A2A))) {
             Icon(icon, contentDescription = null, tint = AppText, modifier = Modifier.size(24.dp))
         }

@@ -1,5 +1,6 @@
 package com.music.spotui.ui.screens
 
+import com.music.spotui.ui.components.melt
 import com.music.spotui.ui.components.wideClickable
 import com.music.spotui.ui.theme.AppDestructive
 import com.music.spotui.ui.theme.tone
@@ -57,6 +58,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.music.spotui.ui.components.playingRow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.outlined.AddCircleOutline
@@ -437,14 +440,6 @@ class ContextViewModel(
         recent[k] = updated
     }
 
-    /**
-     * Smart shuffle (Spotify keeps its own for Premium): the playlist shuffled, with one of
-     * Spotify's recommendations for it after every [SmartShuffle.EVERY] songs.
-     */
-    fun playSmart(p: ContextPageModel, first: SongsModel?) {
-        viewModelScope.launch { SmartShuffle.start(p, first) }
-    }
-
     fun play(p: ContextPageModel, song: SongsModel, sort: TrackOrder = TrackOrder()) {
         // No connection (the Web Player cannot stream), or the data saver on mobile data:
         // the page's downloaded songs play from the phone. Online, a downloaded song also plays
@@ -485,11 +480,6 @@ class ContextViewModel(
         // Sorted by the user: Spotify plays the list in that order, not the playlist's. An
         // artist's liked songs are a part of Liked Songs: always given, so only they play.
         val order = if (sort.isCustom && p.type != "liked-artist") null else sort.apply(p.tracks).filter { it.spotifyTrackId.isNotBlank() }.map { "spotify:track:${it.spotifyTrackId}" }
-        // Myspoti's shuffle (an option): with shuffle on, every song of the list once, in an order of its own.
-        if (com.music.spotui.di.AppShuffle.play(p, song, order)) {
-            state.updateSongState(song.coverUri, song.title, song.singer, true, song.id, 0, song.album)
-            return
-        }
         if (order != null) state.updateQueue(sort.apply(p.tracks))
         // The audio-source extensions were asked already (or the phone is offline): Spotify plays.
         SongPlayer.playSong(song.url, contextUri = p.uri, order = order, askExtensions = false)
@@ -529,11 +519,9 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
     val saved by vm.savedUris
     val contextSaved by vm.contextSaved
 
-    var tintTarget by remember { mutableStateOf(Palette.cachedSecond(p.coverUri) ?: tone(0xFF3A3A3A)) }
-    LaunchedEffect(p.coverUri) {
-        if (p.coverUri.isNotBlank()) Palette().extractSecondColorFromCoverUrl(context, p.coverUri) { tintTarget = it }
-    }
-    val tint by androidx.compose.animation.animateColorAsState(tintTarget, androidx.compose.animation.core.tween(350), label = "tint")
+    // The header is the list's own cover melting into the page, written on in white.
+    val likedPage = p.type == "liked" || p.type == "liked-artist"
+    val head = com.music.spotui.ui.theme.SeamColors(PageBackground, Color.White)
     var menuSong by remember { mutableStateOf<SongsModel?>(null) }
     // "Find in Liked Songs / in playlist".
     var find by remember { mutableStateOf("") }
@@ -708,45 +696,34 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
     ) {
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize().nestedScroll(revealPull)) {
         item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(headerTint(tint, 0.25f), PageBackground)))
-                    .statusBarsPadding()
-            ) {
+            Box {
+            val art = Modifier.fillMaxWidth().height(HEADER_ART).melt(PageBackground, fade = 1f, veil = .55f, veilEnd = .34f)
+            if (likedPage) Box(art.background(LikedBrush))
+            else GlideImage(
+                transition = CrossFade,
+                model = app.myspoti.host.android.Covers.large(p.coverUri),
+                contentDescription = "",
+                contentScale = ContentScale.Crop,
+                // No cover at all (a new playlist): the app's own image, not an empty square.
+                failure = com.bumptech.glide.integration.compose.placeholder(R.drawable.placeholder),
+                modifier = art,
+            )
+            Column(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .padding(12.dp)
-                        .wideClickable { navController.navigateUp() }
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.35f))
+                    modifier = Modifier.padding(start = 8.dp).wideClickable { navController.navigateUp() }.size(52.dp),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back), tint = AppText)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back), tint = head.ink)
                 }
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
-                    if (p.type == "liked" || p.type == "liked-artist") LikedCover(Modifier.fillMaxWidth(0.66f).aspectRatio(1f).shadow(24.dp, com.music.spotui.ui.theme.AppShapes.Cover)) else
-                    GlideImage(
-                        transition = CrossFade,
-                        model = p.coverUri,
-                        contentDescription = "",
-                        contentScale = ContentScale.Crop,
-                        // No cover at all (a new playlist): the app's own image, not an empty square.
-                        failure = com.bumptech.glide.integration.compose.placeholder(R.drawable.placeholder),
-                        modifier = Modifier
-                            .fillMaxWidth(0.66f)
-                            .aspectRatio(1f)
-                            .shadow(24.dp, com.music.spotui.ui.theme.AppShapes.Cover)
-                            .clip(com.music.spotui.ui.theme.AppShapes.Cover),
-                    )
+                Spacer(Modifier.height(132.dp))
+                androidx.compose.material3.ProvideTextStyle(androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = com.music.spotui.ui.theme.AppSansTitle)) {
+                    com.music.spotui.ui.components.FitText(p.name, color = head.ink, fontSize = 35.sp, minSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 3,
+                        modifier = Modifier.padding(horizontal = 24.dp))
                 }
-                Spacer(Modifier.height(20.dp))
-                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    com.music.spotui.ui.components.FitText(p.name, fontSize = 32.sp, minSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+                Column(modifier = Modifier.padding(horizontal = 24.dp).padding(top = 2.dp)) {
                     if (p.description.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
-                        Text(p.description, color = AppText.copy(alpha = 0.7f), fontSize = 14.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text(p.description, color = head.soft, fontSize = 14.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     }
                     val crew = vm.members.value
                     if (crew.size > 1) {
@@ -776,7 +753,7 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
                             Text(
                                 if (crew.size <= 2) crew.joinToString(", ") { it.name }
                                 else stringResource(R.string.playlist_members_more, crew.first().name, crew.size - 1),
-                                color = AppText, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                color = head.ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }
                     } else if (p.ownerName.isNotBlank()) {
@@ -801,86 +778,76 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
                                 )
                                 Spacer(Modifier.width(8.dp))
                             }
-                            Text(p.ownerName, color = AppText, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(p.ownerName, color = head.ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     if (p.metaLine.isNotBlank() || p.explicit) {
                         Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (p.explicit && p.type == "album") {
-                                ExplicitBadge()
+                                ExplicitBadge(ink = head.ink, field = head.field)
                                 Spacer(Modifier.width(6.dp))
                             }
-                            Text(p.metaLine, color = AppText.copy(alpha = 0.7f), fontSize = 13.sp)
+                            Text(p.metaLine, color = head.soft, fontSize = 13.sp)
                         }
                     }
                 }
-                // Action row: save, shuffle, big green play.
+                // The whole list as one line, a block per song; it fills as the list plays.
+                if (p.tracks.size > 1) com.music.spotui.ui.components.ListStripe(
+                    remember(p.tracks) { p.tracks.map { it.durationMs } },
+                    if (isThisContext) p.tracks.indexOfFirst { it.id == currentSongId } else -1,
+                    playing, head,
+                    Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp),
+                )
+                // Action row: save, shuffle, big play.
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)
+                        .padding(start = 24.dp, end = 14.dp, top = 8.dp, bottom = 8.dp)
                 ) {
                     // Own playlist: "Add to this playlist" (search, suggestions), where the small cover was.
                     if (p.type == "playlist" && vm.editableContext.value && !p.isBlend) {
                         Box(
                             contentAlignment = Alignment.Center,
-                            modifier = Modifier.size(36.dp).clip(CircleShape).background(AppText.copy(alpha = 0.12f)).pressable(0.9f) { addingSongs = true },
+                            modifier = Modifier.size(36.dp).clip(CircleShape).background(head.ink.copy(alpha = 0.14f)).pressable(0.9f) { addingSongs = true },
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_songs_title), tint = AppText, modifier = Modifier.size(24.dp))
+                            Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_songs_title), tint = head.ink, modifier = Modifier.size(24.dp))
                         }
                         Spacer(Modifier.width(20.dp))
                     }
                     // Saving is for other people's playlists: the user's own are in the library already.
                     if (p.type != "liked" && !(p.type == "playlist" && ownPlaylist)) {
-                        LikeButton(liked = SongPlayer.library[p.uri] ?: contextSaved, size = 28.dp) { vm.toggleContextSaved(p) }
+                        LikeButton(liked = SongPlayer.library[p.uri] ?: contextSaved, size = 28.dp, ink = head.ink, bare = true) { vm.toggleContextSaved(p) }
                         Spacer(Modifier.width(20.dp))
                     }
                     if (p.type == "playlist" || p.type == "album" || p.type == "liked" || p.type == "liked-artist") {
                         Spacer(Modifier.width(16.dp))
-                        Icon(Icons.Default.MoreVert, stringResource(R.string.content_description_context_menu), tint = AppText.copy(alpha = 0.8f),
+                        Icon(Icons.Default.MoreVert, stringResource(R.string.content_description_context_menu), tint = head.ink,
                             modifier = Modifier.size(26.dp).pressable(0.9f) { if (p.type == "playlist") playlistMenu = true else albumMenu = true })
                     }
                     // Sorting stays in reach in the header (the search field above the songs is folded).
                     if (findable && all.isNotEmpty()) {
                         Spacer(Modifier.width(16.dp))
-                        TrackSortButton(sort) { sort = it; TrackOrder.save(ctx, p.uri, it) }
+                        TrackSortButton(sort, head.ink) { sort = it; TrackOrder.save(ctx, p.uri, it) }
                     }
                     Spacer(Modifier.weight(1f))
-                    val smart = SmartShuffle.on.value == p.uri
-                    Box {
                     Icon(
-                        painter = painterResource(id = R.drawable.ic_player_shuffle),
-                        contentDescription = stringResource(if (smart) R.string.smart_shuffle_title else R.string.play_mode_item_shuffle_title),
-                        tint = if (shuffle || smart) SpotifyGreen else AppText.copy(alpha = 0.8f),
+                        imageVector = com.music.spotui.ui.components.SeamIcons.shuffle,
+                        contentDescription = stringResource(R.string.play_mode_item_shuffle_title),
+                        tint = if (shuffle) head.ink else head.quiet,
                         modifier = Modifier
                             .size(26.dp)
                             .drawWithContent {
                                 drawContent()
-                                if (shuffle || smart) drawCircle(SpotifyGreen, radius = 2.dp.toPx(),
+                                if (shuffle) drawCircle(head.ink, radius = 2.dp.toPx(),
                                     center = androidx.compose.ui.geometry.Offset(size.width / 2, size.height + 7.dp.toPx()))
                             }
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
-                            ) {
-                                when {
-                                    smart -> { SmartShuffle.on.value = null; playerVm.updateShuffleState(false) }
-                                    shuffle && (p.type == "playlist" || p.type == "liked") -> {
-                                        SmartShuffle.on.value = p.uri
-                                        android.widget.Toast.makeText(context, context.getString(R.string.smart_shuffle_on), android.widget.Toast.LENGTH_SHORT).show()
-                                        if (isThisContext) vm.playSmart(p, p.tracks.firstOrNull { it.id == currentSongId })
-                                    }
-                                    else -> playerVm.updateShuffleState(!shuffle)
-                                }
-                            },
+                            ) { playerVm.updateShuffleState(!shuffle) },
                     )
-                    if (smart) Icon(
-                        androidx.compose.material.icons.Icons.Default.AutoAwesome, contentDescription = null, tint = SpotifyGreen,
-                        modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp).size(11.dp),
-                    )
-                    }
                     Spacer(Modifier.width(20.dp))
                     Box(
                         contentAlignment = Alignment.Center,
@@ -890,21 +857,19 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
                                 when {
                                     isThisContext && playing -> SongPlayer.pause()
                                     isThisContext -> SongPlayer.play()
-                                    p.tracks.isNotEmpty() && SmartShuffle.on.value == p.uri -> vm.playSmart(p, null)
                                     p.tracks.isNotEmpty() -> vm.play(p, if (shuffle) p.tracks.random() else sort.apply(p.tracks).first(), sort)
                                 }
                             }
-                            .clip(CircleShape)
-                            .background(SpotifyGreen),
                     ) {
-                        Icon(
-                            painter = painterResource(id = if (isThisContext && playing) R.drawable.ic_playing else R.drawable.play_svgrepo_com),
+                        com.music.spotui.ui.components.PlayPauseIcon(
+                            playing = isThisContext && playing,
                             contentDescription = if (isThisContext && playing) stringResource(R.string.content_description_pause_button) else stringResource(R.string.content_description_play_button),
-                            tint = Color.Black,
-                            modifier = Modifier.size(24.dp),
+                            tint = head.ink,
+                            modifier = Modifier.size(44.dp),
                         )
                     }
                 }
+            }
             }
         }
         // Liked Songs: a track unliked anywhere leaves the list right away.
@@ -913,7 +878,7 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp)).background(AppText.copy(alpha = 0.06f)).padding(12.dp),
+                    .clip(RoundedCornerShape(6.dp)).background(AppText.copy(alpha = 0.06f)).padding(12.dp),
             ) {
                 Icon(Icons.Outlined.Group, contentDescription = null, tint = AppMuted, modifier = Modifier.size(20.dp))
                 Text(stringResource(R.string.playlist_collab_locked, p.ownerName.ifBlank { stringResource(R.string.playlist_collab_owner) }),
@@ -948,7 +913,7 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
                 saved = SongPlayer.library["spotify:track:${song.spotifyTrackId}"] ?: ("spotify:track:${song.spotifyTrackId}" in saved),
                 offline = com.music.spotui.data.offline.OfflineStore.statusOf(song.spotifyTrackId),
                 addedBy = vm.adders.value.let { a -> a["row:" + song.rowUid] ?: a["song:" + song.spotifyTrackId] },
-                onClick = { if (SmartShuffle.on.value == p.uri) vm.playSmart(p, song) else vm.play(p, song, sort) },
+                onClick = { vm.play(p, song, sort) },
                 onMore = { menuSong = song },
             ) }
         }
@@ -989,7 +954,7 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer { alpha = barAlpha.value }
-            .background(headerTint(tint, 0.45f))
+            .background(PageBackground)
             .statusBarsPadding()
             .height(56.dp),
     ) {
@@ -997,10 +962,10 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
             contentAlignment = Alignment.Center,
             modifier = Modifier.padding(horizontal = 8.dp).wideClickable(horizontal = 8.dp, vertical = 8.dp) { navController.navigateUp() }.size(40.dp),
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back), tint = AppText)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back), tint = head.ink)
         }
         // Centred, as on the artist page.
-        Text(p.name, color = AppText, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        Text(p.name, color = head.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f).padding(end = 56.dp))
     }
     // Opened from a collaborative-playlist invitation (…?pt=): the playlist is joined from here.
@@ -1012,7 +977,7 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .padding(start = 16.dp, end = 16.dp, bottom = com.music.spotui.ui.components.bottomBarsSpace())
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(tone(0xFF282828))
             .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
     ) {
@@ -1085,7 +1050,7 @@ private const val RECS_COUNT = 10
 private fun androidx.compose.foundation.lazy.LazyListScope.recommendedItems(vm: ContextViewModel, p: ContextPageModel, context: android.content.Context, currentSongId: Int) {
     item(key = "recs-title") {
         LaunchedEffect(p.uri) { vm.loadRecs(p) }
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(16.dp, 28.dp, 8.dp, 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(24.dp, 28.dp, 8.dp, 4.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.recommended_songs), color = AppText, style = com.music.spotui.ui.theme.AppType.Section)
                 Text(stringResource(if (p.tracks.isEmpty()) R.string.recommended_songs_from_name else R.string.recommended_songs_from_songs),
@@ -1120,11 +1085,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.recommendedItems(vm: 
 private fun RecommendedRow(song: SongsModel, isCurrent: Boolean, onPlay: () -> Unit, onAdd: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.fillMaxWidth().clickable(onClick = onPlay).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+        modifier = modifier.fillMaxWidth().clickable(onClick = onPlay).padding(24.dp, 8.dp, 8.dp, 8.dp),
     ) {
         GlideImage(model = song.coverUri, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-            modifier = Modifier.size(48.dp).clip(com.music.spotui.ui.theme.AppShapes.Thumb))
-        Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
+            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)))
+        Column(Modifier.weight(1f).padding(start = 14.dp, end = 8.dp)) {
             // The song playing is green, as in the playlist above.
             Text(song.title, color = if (isCurrent) SpotifyGreen else AppText, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(song.singer, color = AppMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1149,7 +1114,7 @@ internal fun MembersSheet(
     onLeave: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss, containerColor = tone(0xFF282828)) {
+    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             Text(stringResource(R.string.playlist_members_title), color = AppText, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(20.dp, 0.dp, 20.dp, 12.dp))
@@ -1236,7 +1201,9 @@ private fun TrackRow(
                     }
                 }
             }
-            .padding(horizontal = 16.dp, vertical = 9.dp)
+            .then(if (isCurrent) Modifier.playingRow(com.music.spotui.di.Graph.currentSongState.playingState.value) else Modifier)
+            .heightIn(min = 64.dp)
+            .padding(start = 24.dp, end = 16.dp)
     ) {
         if (showCover) {
             GlideImage(
@@ -1244,7 +1211,7 @@ private fun TrackRow(
                 model = song.coverUri,
                 contentDescription = "",
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(48.dp).clip(com.music.spotui.ui.theme.AppShapes.Thumb),
+                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)),
             )
             Spacer(Modifier.width(14.dp))
         }
@@ -1252,9 +1219,7 @@ private fun TrackRow(
             Text(
                 song.title,
                 color = if (isCurrent) SpotifyGreen else AppText,
-                fontSize = 15.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = (-0.15).sp,
+                fontSize = 16.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1267,7 +1232,7 @@ private fun TrackRow(
                     ExplicitBadge()
                     Spacer(Modifier.width(6.dp))
                 }
-                Text(song.singer, color = com.music.spotui.ui.theme.AppMuted, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(song.singer, color = if (isCurrent) AppText else com.music.spotui.ui.theme.AppMuted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         // Collaborative playlist: who added this song.
@@ -1295,124 +1260,19 @@ private fun TrackRow(
     }
 }
 
-/** The Liked Songs artwork: purple-to-blue gradient with a white heart. */
-@Composable
-private fun LikedCover(modifier: Modifier) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .clip(com.music.spotui.ui.theme.AppShapes.Cover)
-            .background(Brush.linearGradient(listOf(Color(0xFF450AF5), Color(0xFF8E8EE5), Color(0xFFC4EFD9)))),
-    ) {
-        Icon(Icons.Default.Favorite, contentDescription = null, tint = AppText, modifier = Modifier.fillMaxWidth(0.4f).aspectRatio(1f))
-    }
-}
+/** The Liked Songs artwork's gradient. */
+private val LikedBrush = Brush.linearGradient(listOf(Color(0xFF450AF5), Color(0xFF8E8EE5), Color(0xFFC4EFD9)))
 
+/** How far down a list's cover reaches before it is all page. */
+private val HEADER_ART = 380.dp
 
-/** "Sort by" for the songs of a playlist or Liked Songs; [CUSTOM] is Spotify's own order. */
-/** Smart shuffle, per playlist (uri), for this session. */
-object SmartShuffle {
-    const val EVERY = 3
-    val on = androidx.compose.runtime.mutableStateOf<String?>(null)
-    /** The recommendations mixed into the playing list. */
-    val recommended = androidx.compose.runtime.mutableStateOf<Set<String>>(emptySet())
-
-    private val keepScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
-
-    /** [trackId] was mixed in by smart shuffle: it is not in the playlist (yet). */
-    fun isRecommendation(trackId: String): Boolean = on.value != null && trackId.isNotBlank() && trackId in recommended.value
-
-    /**
-     * The + of a recommendation, as in the official app: the song joins the playlist it was mixed
-     * into (Liked Songs: it is liked), and is no longer marked as a recommendation.
-     */
-    fun keep(context: android.content.Context, song: SongsModel) {
-        val list = on.value ?: return
-        val id = song.spotifyTrackId
-        recommended.value = recommended.value - id
-        if (!list.startsWith("spotify:playlist:")) {
-            if (SongPlayer.currentTrackId == id) SongPlayer.setLiked(true)
-            else keepScope.launch { runCatching { MyspotiRuntime.api.library.add(listOf("spotify:track:$id")) } }
-            android.widget.Toast.makeText(context, context.getString(R.string.snackbar_added_to_liked_songs), android.widget.Toast.LENGTH_SHORT).show()
-            return
-        }
-        com.music.spotui.data.api.SpotifySync.addTrackToPlaylist(context, list.substringAfterLast(':'), id) { ok ->
-            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                if (!ok) recommended.value = recommended.value + id
-                val name = SongPlayer.knownContextName(list)
-                android.widget.Toast.makeText(context,
-                    if (ok) context.getString(R.string.local_added_to, name.ifBlank { context.getString(R.string.smart_shuffle_title) })
-                    else context.getString(R.string.playlist_change_refused),
-                    android.widget.Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    /** Smart shuffle can play [contextUri]: a playlist or Liked Songs. */
-    fun canPlay(contextUri: String): Boolean = contextUri.startsWith("spotify:playlist:") || contextUri.contains(":collection")
-
-    /**
-     * Smart shuffle (Spotify keeps its own for Premium): the playlist shuffled, with one of
-     * Spotify's recommendations for it after every [EVERY] songs.
-     */
-    suspend fun start(p: ContextPageModel, first: SongsModel?, fromPositionMs: Long? = null) {
-        val api = Graph.api
-        val state = Graph.currentSongState
-        on.value = p.uri
-        val inList = p.tracks.map { it.spotifyTrackId }.toSet()
-        val recs = withContext(Dispatchers.IO) {
-            if (p.type == "liked") {
-                // Spotify's playlist extender refuses Liked Songs: the radios of a few liked songs instead.
-                p.tracks.shuffled().take(3).flatMap { api.getRecommendations(listOf(it.spotifyTrackId)).take(8) }
-            } else runCatching { MyspotiRuntime.api.playlists.recommended(p.uri, limit = 20) }.getOrDefault(emptyList()).map(api::songOf)
-                // Spotify's extender gives nothing for some playlists: the radios of a few of its songs.
-                .ifEmpty { p.tracks.shuffled().take(3).flatMap { runCatching { api.getRecommendations(listOf(it.spotifyTrackId)).take(8) }.getOrDefault(emptyList()) } }
-        }.filter { it.spotifyTrackId !in inList }.distinctBy { it.spotifyTrackId }.shuffled()
-        val shuffled = p.tracks.shuffled().let { list -> first?.let { f -> listOf(f) + list.filter { it.spotifyTrackId != f.spotifyTrackId } } ?: list }
-        if (shuffled.isEmpty()) return
-        val mixed = ArrayList<SongsModel>()
-        val more = recs.iterator()
-        shuffled.forEachIndexed { i, s ->
-            mixed += s
-            if ((i + 1) % EVERY == 0 && more.hasNext()) mixed += more.next()
-        }
-        recommended.value = recs.map { it.spotifyTrackId }.toSet()
-        // Spotify's shuffle would mix the given order again.
-        SongPlayer.setShuffle(false); state.shuffle.value = false
-        state.updateQueue(mixed)
-        val startSong = mixed.first()
-        // Turned on from the player: the song playing goes on where it is, not from its start.
-        val position = fromPositionMs?.takeIf { first != null && it > 0 }
-        // The song playing going on where it is stays on Spotify; a new play asks the audio-source extensions first.
-        SongPlayer.playSong(startSong.url, contextUri = p.uri, order = mixed.map { "spotify:track:${it.spotifyTrackId}" }, positionMs = position,
-            songs = mixed, askExtensions = position == null)
-        state.updateSongState(startSong.coverUri, startSong.title, startSong.singer, true, startSong.id, 0, startSong.album)
-    }
-
-    /** From the player: loads the playing list, then smart-shuffles it, the current song first. */
-    suspend fun startFor(contextUri: String, currentTrackId: String): Boolean {
-        val api = Graph.api
-        val flow = when {
-            contextUri.contains(":collection") -> api.getLikedPage()
-            contextUri.startsWith("spotify:playlist:") -> api.getPlaylistPage(contextUri.substringAfterLast(':'))
-            else -> return false
-        }
-        val page = (withContext(Dispatchers.IO) { flow.first { it !is Response.Loading } } as? Response.Success)?.data ?: return false
-        // Reported: turning it on from the player skipped the song. A long list's page holds only
-        // its first tracks, so the song playing was often not found and a random one started
-        // instead; the song playing now always stays first.
-        val current = page.tracks.firstOrNull { it.spotifyTrackId == currentTrackId }
-            ?: SongPlayer.engineQueue.value.current?.takeIf { it.spotifyTrackId == currentTrackId }
-        start(page, current, SongPlayer.getCurrentPosition())
-        return true
-    }
-}
 
 /** Text order for sorting (accents ignored): one collator per thread, none is thread-safe. */
 private val textOrder = ThreadLocal.withInitial {
     java.text.Collator.getInstance().apply { strength = java.text.Collator.PRIMARY }
 }
 
+/** "Sort by" for the songs of a playlist or Liked Songs; [CUSTOM] is Spotify's own order. */
 enum class TrackSort(val label: Int) {
     CUSTOM(R.string.your_library_sort_order_custom),
     TITLE(R.string.track_sort_title),
@@ -1464,12 +1324,12 @@ data class TrackOrder(val sort: TrackSort = TrackSort.CUSTOM, val reversed: Bool
 
 /** Spotify's sort menu: picking the sort already chosen flips its direction (the arrow shows it). */
 @Composable
-private fun TrackSortButton(sort: TrackOrder, onSort: (TrackOrder) -> Unit) {
+private fun TrackSortButton(sort: TrackOrder, ink: Color, onSort: (TrackOrder) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         Icon(androidx.compose.material.icons.Icons.Default.SwapVert,
             contentDescription = stringResource(R.string.filter_and_sort_sort_section_title),
-            tint = if (sort.isCustom) AppText.copy(alpha = 0.8f) else SpotifyGreen,
+            tint = ink,
             modifier = Modifier.size(26.dp).pressable(0.9f) { open = true })
         androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = tone(0xFF282828)) {
             Text(stringResource(R.string.filter_and_sort_sort_section_title), color = AppMuted, fontSize = 13.sp,

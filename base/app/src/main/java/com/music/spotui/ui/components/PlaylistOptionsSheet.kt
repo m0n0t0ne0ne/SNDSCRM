@@ -150,13 +150,13 @@ fun PlaylistOptionsSheet(
         com.music.spotui.data.api.SpotifySync.setPlaylistPublished(page.uri, on) { ok -> if (!ok) restore() }
     }
 
-    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss, containerColor = tone(0xFF282828)) {
+    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             // As the official app: the playlist itself on top (cover, name, owner), then one action a row.
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(20.dp, 0.dp, 20.dp, 12.dp)) {
                 com.bumptech.glide.integration.compose.GlideImage(
                     model = page.coverUri, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                    modifier = Modifier.size(52.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)),
+                    modifier = Modifier.size(52.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)),
                 )
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(page.name, color = AppText, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -376,7 +376,7 @@ private fun EditDetailsDialog(page: ContextPageModel, onDismiss: () -> Unit, onS
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val c = cover
-                    Box(Modifier.size(96.dp).clip(RoundedCornerShape(4.dp)).background(tone(0xFF3A3A3A))
+                    Box(Modifier.size(96.dp).clip(RoundedCornerShape(6.dp)).background(tone(0xFF3A3A3A))
                         .clickable { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
                         when (c) {
                             is CoverChange.New -> Image(c.preview.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.size(96.dp))

@@ -11,34 +11,34 @@ Releases are arm64 only and R8-shrunk (`-PoverDev -Pabis=arm64-v8a :app:assemble
 - `app/src/main/java/com/music/spotui/ui/theme/`: design tokens (`Color.kt`, `Type.kt`, `Theme.kt`).
 - `ui/screens/`, `ui/components/`: the Classic screens.
 - `di/SongPlayer.kt`: the player core (commands, queue, repeat, swipes, sleep timer).
-- `di/AppShuffle.kt`, `di/ShuffleOrder.kt`, `di/LocalRepeat.kt`: shuffle and repeat.
+- `di/LocalRepeat.kt`: repeat. Shuffle is Spotify's own.
 - `api-spotify/`, `host-android/`, `api/`, `host-cdp/`: the playback engine, taken whole from
   Myspoti v2.4.0. `api-spotify/.../SpotifyPlayer.kt` drives the hidden Web Player page.
 - `app/build.gradle.kts`: labels, version (`2.4.0-soundscream`, code 201), ABI filter.
 
 ## Changes from Myspoti
 
-- Modernized Classic look, SoundScream name and green icon, all on-screen "Myspoti" renamed.
+- The "Seam" look over the Classic screens (`ui/theme/Seam.kt`, `ui/components/Frost.kt`, `LookSheet.kt`), SoundScream name and green icon, all on-screen "Myspoti" renamed.
 - Removed: the Immersive look, extension screens and startup check, music downloads, onboarding,
-  look picker, donation prompts, crossfade, the app updater and its install permission.
+  look picker, donation prompts, crossfade, music videos and Canvas (`video/`, `CanvasPlayer.kt`), the app updater and its install permission, Myspoti shuffle, smart shuffle, and the autoplay switch: similar
+  songs always follow a song, album or playlist.
 - Ported from v2.4.0 on the app side: phone calls pause and resume, sign-in kept when a session
   check fails offline, resume in the list after a relaunch, service and speaker stream that hold,
-  ads muted on Connect devices, skips stay on the chosen device, Myspoti shuffle waits for the
-  next song.
+  ads muted on Connect devices, skips stay on the chosen device.
 - SoundScream change to the engine (`host-android/.../PlaybackService.kt`): closing the app from
   the recent apps sets `closed_by_user`, makes the media session inactive and returns no
   resumption root, so media widgets drop the last song. Opening the app or playing clears it.
   Re-check this when porting upstream changes to that file.
 - SoundScream change to the engine (`api-spotify/.../AutoplayRules.kt`, used by `SpotifyPlayer.kt`):
   a song autoplay brought is replayed alone, never in the list that ended, and if the list still
-  starts over, the last song's radio plays. Re-check this when porting upstream changes.
+  starts over, the last song's radio plays. Similar songs the page leaves unmarked are known by their row ids. Re-check this when porting upstream changes.
 - Swipe back on the mini player or the full player's cover always goes to the song before.
 
 ## Porting from upstream
 
 Take playback fixes only. Commits that touch removed files no longer apply; port the parts for
 files that still exist, check for misplaced hunks and leftover conflict markers, and strip
-references to removed features (Cast, downloads, extensions UI, Immersive).
+references to removed features (Cast, downloads, extensions UI, Immersive, music videos, Canvas).
 
 ## Known issues and tips
 

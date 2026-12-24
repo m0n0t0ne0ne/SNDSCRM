@@ -65,6 +65,8 @@ import com.music.spotui.ui.components.pressable
 import com.music.spotui.ui.components.speedLabel
 import com.music.spotui.ui.theme.AppAccent
 import com.music.spotui.ui.theme.AppBackground
+import androidx.compose.foundation.layout.navigationBarsPadding
+import com.music.spotui.ui.components.melt
 import kotlinx.coroutines.launch
 
 /**
@@ -72,7 +74,7 @@ import kotlinx.coroutines.launch
  * and only this part of the player follows it (as [ElapsedLabel] does for the music player).
  */
 @Composable
-private fun PodcastProgress(playing: Boolean, uri: String, duration: Long) {
+private fun PodcastProgress(playing: Boolean, uri: String, duration: Long, colors: com.music.spotui.ui.theme.SeamColors) {
     // Tapping the time flips it, as in the official player (it opens on what is left).
     var showRemaining by remember { mutableStateOf(true) }
     var drag by remember { mutableStateOf<Float?>(null) }
@@ -89,37 +91,23 @@ private fun PodcastProgress(playing: Boolean, uri: String, duration: Long) {
         duration > 0 -> (position.toFloat() / duration).coerceIn(0f, 1f)
         else -> 0f
     }
-    val shown = drag?.let { (it * duration).toLong() } ?: position
-    SpotifySeekBar(
+    com.music.spotui.ui.components.SeamSeekBar(
         fraction = { fraction },
+        clock = { f -> episodeClock((f * duration.coerceAtLeast(0)).toLong()) },
+        // The right-hand clock is a button, as in the official player: remaining <-> total.
+        total = if (showRemaining) "-" + episodeClock((duration - (fraction * duration).toLong()).coerceAtLeast(0)) else episodeClock(duration.coerceAtLeast(0)),
+        colors = colors,
         onDrag = { f -> drag = f },
         onRelease = {
-            val f = drag ?: return@SpotifySeekBar
+            val f = drag ?: return@SeamSeekBar
             drag = null
             if (duration > 0) {
                 position = (f * duration).toLong()
                 SongPlayer.seekTo(position)
             }
         },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+        onTotalClick = { showRemaining = !showRemaining },
     )
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-    ) {
-        Text(episodeClock(shown), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
-        // The stock player's right-hand clock is a button: elapsed <-> remaining.
-        Text(
-            text = if (showRemaining) episodeClock((duration - shown).coerceAtLeast(0)) else episodeClock(shown),
-            color = Color.White.copy(alpha = 0.7f),
-            fontSize = 12.sp,
-            modifier = Modifier.clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) { showRemaining = !showRemaining },
-        )
-    }
 }
 
 /**
@@ -179,19 +167,37 @@ fun PodcastPlayerScreen(navController: NavController) {
         onDismiss = { showMenu = false },
     )
 
-    // The background takes the cover's colour like the music player, cross-faded on change.
-    var coverColor by remember { mutableStateOf(com.music.spotui.di.Palette.cachedSecond(cover) ?: Color(0xFF3A3630)) }
+    // One flat colour with the cover melting into it, like the music player.
+    var fieldTarget by remember { mutableStateOf(com.music.spotui.di.Palette.cachedField(cover) ?: com.music.spotui.ui.theme.Seam.field) }
     LaunchedEffect(cover) {
-        if (cover.isNotBlank()) com.music.spotui.di.Palette().extractSecondColorFromCoverUrl(context, cover) { coverColor = it }
+        if (cover.isNotBlank()) com.music.spotui.di.Palette().extractFieldFromCover(context, cover) { fieldTarget = it }
     }
-    val tint by androidx.compose.animation.animateColorAsState(coverColor, androidx.compose.animation.core.tween(450), label = "cover")
+    val field by androidx.compose.animation.animateColorAsState(fieldTarget, androidx.compose.animation.core.tween(450), label = "field")
+    val colors = com.music.spotui.ui.theme.SeamColors(field, com.music.spotui.ui.theme.inkOn(fieldTarget))
+    val ink = colors.ink
+    val settled by com.music.spotui.ui.navigation.LocalPageSettled.current
+    val darkIcons = ink != Color.White
+    androidx.compose.runtime.DisposableEffect(settled, darkIcons) {
+        com.music.spotui.ui.theme.Seam.playerStatusIcons = if (settled) darkIcons else null
+        com.music.spotui.ui.theme.Seam.playerNavIcons = if (settled) darkIcons else null
+        onDispose {
+            com.music.spotui.ui.theme.Seam.playerStatusIcons = null
+            com.music.spotui.ui.theme.Seam.playerNavIcons = null
+        }
+    }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(tint, AppBackground))),
-    ) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(field), contentAlignment = Alignment.TopCenter) {
+        val wide = maxWidth > 600.dp && maxWidth > maxHeight
+        val artWidth = if (wide) minOf(maxWidth, 520.dp) else maxWidth
+        val pageHeight = maxHeight
+        GlideImage(
+            transition = CrossFade,
+            model = cover,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.width(artWidth).height(minOf(artWidth * 1.25f, pageHeight * .58f)).melt(field, sides = artWidth < maxWidth),
+        )
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             // Top bar: down chevron, "playing from the podcast", the episode's own menu.
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -201,7 +207,7 @@ fun PodcastPlayerScreen(navController: NavController) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_down),
                     contentDescription = stringResource(R.string.a11y_close_player),
-                    tint = Color.White,
+                    tint = ink,
                     modifier = Modifier.size(26.dp).clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -222,14 +228,14 @@ fun PodcastPlayerScreen(navController: NavController) {
                 ) {
                     Text(
                         stringResource(R.string.podcast_playing_from),
-                        color = Color.White.copy(alpha = 0.7f),
+                        color = colors.soft,
                         fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         showName,
-                        color = Color.White,
+                        color = ink,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -237,45 +243,26 @@ fun PodcastPlayerScreen(navController: NavController) {
                     )
                 }
                 Icon(
-                    Icons.Default.MoreVert,
+                    com.music.spotui.ui.components.SeamIcons.more,
                     contentDescription = stringResource(R.string.episode_options),
-                    tint = Color.White,
+                    tint = ink,
                     modifier = Modifier.size(24.dp).pressable(0.9f) { showMenu = true },
                 )
             }
 
             Spacer(Modifier.weight(1f))
-            GlideImage(
-                transition = CrossFade,
-                model = cover,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth(0.82f)
-                    .aspectRatio(1f)
-                    .align(Alignment.CenterHorizontally)
-                    .clip(RoundedCornerShape(8.dp)),
-            )
-            Spacer(Modifier.weight(1f))
 
             // Episode title and the show it comes from.
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 21.dp),
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        color = Color.White,
-                        fontSize = 21.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                Column(Modifier.weight(1f).padding(end = 16.dp)) {
+                    com.music.spotui.ui.components.SeamTitle(title, ink)
                     Text(
                         text = showName,
-                        color = Color.White.copy(alpha = 0.7f),
-                        fontSize = 14.sp,
+                        color = colors.soft,
+                        fontSize = 17.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.clickable(
@@ -287,40 +274,36 @@ fun PodcastPlayerScreen(navController: NavController) {
                         },
                     )
                 }
-                LikeButton(liked = saved, size = 28.dp) { SongPlayer.setSaved(uri, !saved) }
+                LikeButton(liked = saved, size = 48.dp, ink = ink, bare = true) { SongPlayer.setSaved(uri, !saved) }
             }
 
-            PodcastProgress(playing = playing, uri = np.uri, duration = duration)
+            Spacer(Modifier.height(16.dp))
+            PodcastProgress(playing = playing, uri = np.uri, duration = duration, colors = colors)
 
             // Podcast transport: speed, −15 s, play, +15 s, sleep timer. No shuffle, no repeat:
             // the official app does not put them on an episode.
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).height(64.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(76.dp),
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(width = 44.dp, height = 28.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
-                        .pressable(0.92f) { showSpeed = true },
+                    modifier = Modifier.size(52.dp).pressable(0.92f) { showSpeed = true },
                 ) {
                     Text(
                         stringResource(R.string.player_speed_chip, speedLabel(SongPlayer.speed.value)),
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
+                        color = ink,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
                     )
                 }
-                SkipIcon(back = true)
+                SkipIcon(back = true, ink = ink)
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(Color.White)
+                        .size(72.dp)
                         .pressable(0.92f) {
                             if (playing) SongPlayer.pause() else SongPlayer.play()
                         },
@@ -328,16 +311,16 @@ fun PodcastPlayerScreen(navController: NavController) {
                     com.music.spotui.ui.components.PlayPauseIcon(
                         playing = playing,
                         contentDescription = stringResource(if (playing) R.string.notif_action_pause else R.string.notif_action_play),
-                        tint = Color.Black,
-                        modifier = Modifier.size(30.dp),
+                        tint = ink,
+                        modifier = Modifier.size(50.dp),
                     )
                 }
-                SkipIcon(back = false)
+                SkipIcon(back = false, ink = ink)
                 Icon(
                     Icons.Outlined.Timer,
                     contentDescription = stringResource(R.string.player_sleep_timer),
-                    tint = if (SongPlayer.sleepEndsAt.value != null) AppAccent else Color.White,
-                    modifier = Modifier.size(26.dp).pressable(0.9f) { showSleep = true },
+                    tint = if (SongPlayer.sleepEndsAt.value != null) ink else colors.quiet,
+                    modifier = Modifier.pressable(0.9f) { showSleep = true }.size(48.dp).padding(12.dp),
                 )
             }
 
@@ -348,27 +331,33 @@ fun PodcastPlayerScreen(navController: NavController) {
                 coverUri = cover,
                 onDevices = { showDevices = true },
                 onQueue = { showQueue = true },
+                ink = ink,
+                leading = {
+                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                        com.music.spotui.ui.components.EpisodeDownloadButton(song, size = 24.dp, ink = ink.copy(alpha = .80f))
+                    }
+                },
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(10.dp))
         }
     }
 }
 
 /** ±15 s: the circular arrow with the number inside, as the official player draws it. */
 @Composable
-private fun SkipIcon(back: Boolean) {
+private fun SkipIcon(back: Boolean, ink: Color) {
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(40.dp).pressable(0.9f) {
         SongPlayer.skipBy(if (back) -15_000L else 15_000L)
     }) {
         Icon(
             imageVector = if (back) Icons.Default.RotateLeft else Icons.Default.RotateRight,
             contentDescription = stringResource(if (back) R.string.player_back_15 else R.string.player_forward_15),
-            tint = Color.White,
+            tint = ink,
             modifier = Modifier.size(34.dp),
         )
         Text(
             text = "15",
-            color = Color.White,
+            color = ink,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,

@@ -177,7 +177,7 @@ fun LibraryCreateSheet(navController: NavController, onDismiss: () -> Unit, onLi
             navController.navigate(localPlaylistRoute(p.id))
         }
         "blend" -> BlendSheet(navController, onDismiss)
-        else -> com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss, containerColor = SheetColor) {
+        else -> com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss) {
             Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
                 SheetRow(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.assisted_curation_search_playlist)) { asking = "playlist" }
                 SheetRow(Icons.Outlined.Group, stringResource(R.string.blend_title), stringResource(R.string.blend_detail)) { asking = "blend" }
@@ -223,7 +223,7 @@ private fun BlendSheet(navController: NavController, onDismiss: () -> Unit) {
             if (opened != null) { onDismiss(); navController.navigate(playlistRoute(opened.substringAfterLast(':'))) }
         }
     }
-    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss, containerColor = SheetColor) {
+    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             Text(stringResource(R.string.blend_title), color = AppText, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(20.dp, 0.dp, 20.dp, 8.dp))
@@ -272,7 +272,7 @@ fun BlendInviteSheet(link: com.music.spotui.data.api.InviteLinks.BlendLink, navC
             }
             .onFailure { failed = true }
     }
-    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss, containerColor = SheetColor) {
+    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(24.dp, 0.dp, 24.dp, 20.dp),
@@ -379,7 +379,7 @@ fun FolderScreen(navController: NavController, uri: String, initialName: String)
     }
     // A change just written: the folder is read again once Spotify's list has had time to catch up.
     LaunchedEffect(uri) { com.music.spotui.data.api.LibraryEdits.reloads.collect { generation++ } }
-    if (menu) com.music.spotui.ui.components.LookSheet(onDismissRequest = { menu = false }, containerColor = SheetColor) {
+    if (menu) com.music.spotui.ui.components.LookSheet(onDismissRequest = { menu = false }) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             SheetRow(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.add_to_playlist_new_playlist_button_text)) { menu = false; newPlaylist = true }
             SheetRow(Icons.Outlined.Edit, stringResource(R.string.context_menu_rename_folder)) { menu = false; renaming = true }
@@ -442,7 +442,7 @@ private fun LocalItemRow(item: LocalItem, current: Boolean, onClick: () -> Unit)
             transition = CrossFade,
             model = item.artUri, contentDescription = null, contentScale = ContentScale.Crop,
             loading = placeholder(R.drawable.placeholder), failure = placeholder(R.drawable.local_files_cover),
-            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)),
+            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)),
         )
         Column(Modifier.padding(start = 12.dp).weight(1f)) {
             Text(item.title, color = if (current) Green else AppText, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -475,7 +475,7 @@ fun LocalPlaylistScreen(navController: NavController, id: String) {
         LaunchedEffect(Unit) { navController.navigateUp() }
         return
     }
-    if (menu) com.music.spotui.ui.components.LookSheet(onDismissRequest = { menu = false }, containerColor = SheetColor) {
+    if (menu) com.music.spotui.ui.components.LookSheet(onDismissRequest = { menu = false }) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             SheetRow(Icons.Outlined.Edit, stringResource(R.string.local_rename)) { menu = false; renaming = true }
             SheetRow(Icons.Outlined.Delete, stringResource(R.string.local_delete_playlist)) {
@@ -539,7 +539,7 @@ fun AddLocalToPlaylistSheet(track: LocalTrack, onDismiss: () -> Unit) {
         }
         return
     }
-    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss, containerColor = SheetColor) {
+    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss) {
         LazyColumn(Modifier.navigationBarsPadding().heightIn(max = 560.dp)) {
             item {
                 Text(stringResource(R.string.context_menu_add_to_playlist), color = AppText, fontSize = 20.sp, fontWeight = FontWeight.Bold,
@@ -574,10 +574,10 @@ private fun PickRow(name: String, detail: String, cover: String?, onClick: () ->
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 8.dp),
     ) {
-        if (cover == null) Image(painterResource(R.drawable.local_files_cover), null, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)))
+        if (cover == null) Image(painterResource(R.drawable.local_files_cover), null, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)))
         else GlideImage(transition = CrossFade, model = cover, contentDescription = null, contentScale = ContentScale.Crop,
             loading = placeholder(R.drawable.placeholder), failure = placeholder(R.drawable.placeholder),
-            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)))
+            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)))
         Column(Modifier.padding(start = 12.dp)) {
             Text(name, color = AppText, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(detail, color = AppMuted, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -605,7 +605,7 @@ fun LibraryItemSheet(entry: LibraryEntry, onDismiss: () -> Unit, onChanged: () -
         onDismiss()
     }
     val api = app.myspoti.host.android.MyspotiRuntime.api
-    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss, containerColor = SheetColor) {
+    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             Text(entry.name, color = AppText, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.padding(20.dp, 0.dp, 20.dp, 8.dp))

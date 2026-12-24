@@ -158,7 +158,7 @@ private fun LogsDialog(onDismiss: () -> Unit) {
                     Text(stringResource(R.string.beta_logs_share), color = AppText)
                 }
                 TextButton(onClick = { text?.let { copy(context, it) } }, enabled = text != null,
-                    modifier = Modifier.background(AppAccent, RoundedCornerShape(20.dp))) {
+                    modifier = Modifier.background(AppAccent, RoundedCornerShape(6.dp))) {
                     Text(stringResource(R.string.beta_logs_copy), color = Color.Black)
                 }
             }

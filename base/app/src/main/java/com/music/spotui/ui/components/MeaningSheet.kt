@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -146,7 +147,12 @@ fun NoteSheet(original: GeniusMeaning.Meaning, index: Int, background: Color, on
 }
 
 /** The sheet's colour: the lyrics' own, darker, so the white text reads on any of them. */
-private fun cardColor(background: Color) = androidx.compose.ui.graphics.lerp(background, Color.Black, 0.35f)
+private fun cardColor(background: Color): Color {
+    // Darkened as far as the white text over it needs: a light cover's colour needs more.
+    var c = androidx.compose.ui.graphics.lerp(background, Color.Black, 0.35f)
+    while (c.luminance() > .10f) c = androidx.compose.ui.graphics.lerp(c, Color.Black, 0.15f)
+    return c
+}
 
 /** For each lyric line, the explanation that covers it (a Genius fragment can span several lines). */
 fun notesByLine(meaning: GeniusMeaning.Meaning, lines: List<String>): Map<Int, Int> {

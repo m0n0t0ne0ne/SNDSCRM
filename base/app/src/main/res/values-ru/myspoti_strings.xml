@@ -221,8 +221,6 @@
     <string name="local_folders_button">Папки</string>
     <string name="local_folders_title">Папки</string>
     <string name="local_folders_detail">Выберите папки, показываемые в локальных файлах. Мессенджеры и записи изначально скрыты.</string>
-    <string name="smart_shuffle_title">Умное перемешивание</string>
-    <string name="smart_shuffle_on">Умное перемешивание: рекомендации Spotify добавляются в перемешанный плейлист.</string>
     <string name="track_sort_added">Дата добавления</string>
     <string name="settings_title">Настройки</string>
     <string name="settings_detail">Качество звука, загрузки, трафик, батарея и язык</string>
@@ -296,8 +294,6 @@
     <string name="choose_artist">Выберите исполнителя</string>
     <string name="quality_streaming_wifi_title">Стриминг по Wi-Fi</string>
     <string name="quality_streaming_cell_title">Стриминг по мобильной сети</string>
-    <string name="canvas_wifi_only">Canvas только по Wi-Fi</string>
-    <string name="canvas_wifi_only_detail">Зацикленные видео воспроизводятся по Wi-Fi, но не в мобильной сети</string>
     <string name="playlist_delete_confirm">Удалить «%1$s»? Его можно восстановить в аккаунте Spotify в течение 90 дней.</string>
     <string name="playlist_saved">Плейлист обновлён</string>
     <string name="go_to_profile">Перейти в профиль</string>
@@ -349,8 +345,6 @@
     </plurals>
     <string name="share_link">Поделиться ссылкой</string>
     <string name="share_as_image">Поделиться изображением</string>
-    <string name="settings_autoplay_title">Автовоспроизведение</string>
-    <string name="settings_autoplay_detail">Когда ваша музыка закончится, продолжать воспроизведение похожих треков</string>
     <string name="settings_crossfade_title">Плавный переход (треки затихают, но не накладываются)</string>
     <string name="settings_crossfade_detail">Трек затихает в последние секунды, следующий плавно нарастает. Они никогда не звучат одновременно: один плеер, один аудиопоток.</string>
     <string name="settings_crossfade_off">Выкл.</string>
@@ -428,8 +422,6 @@
     <string name="recommended_songs_from_songs">По содержимому этого плейлиста</string>
     <string name="recommended_songs_refresh">Обновить</string>
     <string name="recommended_songs_add">Добавить в этот плейлист</string>
-    <string name="smart_shuffle_recommended">Рекомендовано умным перемешиванием</string>
-    <string name="smart_shuffle_add">Добавить в этот плейлист</string>
     <string name="add_songs_title">Добавить в этот плейлист</string>
     <string name="add_songs_close">Закрыть</string>
     <string name="add_songs_search_hint">Поиск треков</string>
@@ -446,10 +438,6 @@
     <string name="lyrics_meaning_translate">Перевести</string>
     <string name="lyrics_meaning_original">Показать оригинал</string>
     <string name="lyrics_meaning_hint">Строки с точечным подчёркиванием: удерживайте, чтобы прочитать, что о них пишет Genius.</string>
-    <string name="clip_sound_song">Звук: песня</string>
-    <string name="clip_sound_clip">Звук: клип</string>
-    <string name="clip_sound_on_hint">Теперь вы слышите собственный звук клипа. Песня продолжает тихо играть в Spotify, поэтому прослушивание засчитывается.</string>
-    <string name="clip_sound_off_hint">Теперь вы снова слышите песню из Spotify.</string>
     <string name="lyrics_word_sync_title">По словам</string>
     <string name="lyrics_word_sync_on">Сначала караоке-тайминг (LyricsPlus, lrc.red, Kugou)</string>
     <string name="lyrics_word_sync_off">По строкам, сначала Spotify</string>
@@ -544,8 +532,6 @@
     <string name="duplicate_add_new">Добавить новые</string>
     <string name="duplicate_add_anyway">Всё равно добавить</string>
     <string name="duplicate_dont_add">Не добавлять</string>
-    <string name="settings_music_video_title">Музыкальные клипы</string>
-    <string name="settings_music_video_detail">Кнопка видео в плеере и клипы, которые запускаются сами. Выкл.: только аудио и Canvas.</string>
     <string name="downloads_need_source">Для загрузок нужно расширение-источник. Установите его в разделе «Настройки», «Расширения».</string>
     <string name="downloads_source_row_title">Источник загрузок</string>
     <string name="downloads_source_row_on">Файлы предоставляет расширение. Нажмите, чтобы управлять расширениями.</string>

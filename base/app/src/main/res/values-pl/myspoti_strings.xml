@@ -221,8 +221,6 @@
     <string name="local_folders_button">Foldery</string>
     <string name="local_folders_title">Foldery</string>
     <string name="local_folders_detail">Wybierz foldery pokazywane w plikach lokalnych. Komunikatory i nagrania są domyślnie ukryte.</string>
-    <string name="smart_shuffle_title">Inteligentne mieszanie</string>
-    <string name="smart_shuffle_on">Inteligentne mieszanie: rekomendacje Spotify dołączają do wymieszanej playlisty.</string>
     <string name="track_sort_added">Data dodania</string>
     <string name="settings_title">Ustawienia</string>
     <string name="settings_detail">Jakość dźwięku, pobieranie, dane, bateria i język</string>
@@ -296,8 +294,6 @@
     <string name="choose_artist">Wybierz wykonawcę</string>
     <string name="quality_streaming_wifi_title">Strumieniowanie przez Wi-Fi</string>
     <string name="quality_streaming_cell_title">Strumieniowanie przez dane komórkowe</string>
-    <string name="canvas_wifi_only">Canvas tylko przez Wi-Fi</string>
-    <string name="canvas_wifi_only_detail">Zapętlone wideo odtwarza się przez Wi-Fi, nigdy przez dane komórkowe</string>
     <string name="playlist_delete_confirm">Usunąć „%1$s”? Można ją przywrócić z konta Spotify w ciągu 90 dni.</string>
     <string name="playlist_saved">Playlista zaktualizowana</string>
     <string name="go_to_profile">Przejdź do profilu</string>
@@ -349,8 +345,6 @@
     </plurals>
     <string name="share_link">Udostępnij link</string>
     <string name="share_as_image">Udostępnij jako obraz</string>
-    <string name="settings_autoplay_title">Autoodtwarzanie</string>
-    <string name="settings_autoplay_detail">Gdy Twoja muzyka się skończy, odtwarzaj dalej podobne utwory</string>
     <string name="settings_crossfade_title">Płynne przejścia (utwory cichną, ale się nie nakładają)</string>
     <string name="settings_crossfade_detail">Utwór cichnie przez ostatnie sekundy, a następny narasta. Nigdy nie grają naraz: jeden odtwarzacz, jeden strumień audio.</string>
     <string name="settings_crossfade_off">Wyłączone</string>
@@ -428,8 +422,6 @@
     <string name="recommended_songs_from_songs">Na podstawie zawartości tej playlisty</string>
     <string name="recommended_songs_refresh">Odśwież</string>
     <string name="recommended_songs_add">Dodaj do tej playlisty</string>
-    <string name="smart_shuffle_recommended">Polecone przez inteligentne mieszanie</string>
-    <string name="smart_shuffle_add">Dodaj do tej playlisty</string>
     <string name="add_songs_title">Dodaj do tej playlisty</string>
     <string name="add_songs_close">Zamknij</string>
     <string name="add_songs_search_hint">Szukaj utworów</string>
@@ -446,10 +438,6 @@
     <string name="lyrics_meaning_translate">Przetłumacz</string>
     <string name="lyrics_meaning_original">Zobacz oryginał</string>
     <string name="lyrics_meaning_hint">Linie kropkowane: przytrzymaj jedną, aby przeczytać, co o niej pisze Genius.</string>
-    <string name="clip_sound_song">Dźwięk: utwór</string>
-    <string name="clip_sound_clip">Dźwięk: teledysk</string>
-    <string name="clip_sound_on_hint">Słyszysz teraz własny dźwięk teledysku. Utwór nadal gra cicho w Spotify, więc jest liczony.</string>
-    <string name="clip_sound_off_hint">Znów słyszysz utwór ze Spotify.</string>
     <string name="lyrics_word_sync_title">Słowo po słowie</string>
     <string name="lyrics_word_sync_on">Najpierw czas karaoke (LyricsPlus, lrc.red, Kugou)</string>
     <string name="lyrics_word_sync_off">Wers po wersie, najpierw Spotify</string>
@@ -544,8 +532,6 @@
     <string name="duplicate_add_new">Dodaj nowe</string>
     <string name="duplicate_add_anyway">Dodaj mimo to</string>
     <string name="duplicate_dont_add">Nie dodawaj</string>
-    <string name="settings_music_video_title">Teledyski</string>
-    <string name="settings_music_video_detail">Przycisk wideo w odtwarzaczu i klipy, które włączają się same. Wyłączone: tylko dźwięk i Canvas.</string>
     <string name="downloads_need_source">Pobieranie wymaga rozszerzenia źródłowego. Zainstaluj je w Ustawieniach, Rozszerzenia.</string>
     <string name="downloads_source_row_title">Źródło pobierania</string>
     <string name="downloads_source_row_on">Pliki dostarcza rozszerzenie. Dotknij, aby zarządzać rozszerzeniami.</string>

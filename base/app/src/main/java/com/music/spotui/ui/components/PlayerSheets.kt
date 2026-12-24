@@ -98,7 +98,8 @@ import com.music.spotui.di.SongPlayer
 import com.music.spotui.ui.screens.ExplicitBadge
 
 private val Green: Color get() = com.music.spotui.ui.theme.AppAccent
-private val SheetColor: androidx.compose.ui.graphics.Color get() = tone(0xFF282828)
+/** What the sheets over the player are made of (see [LookSheet]), for what is drawn opaque on them. */
+private val SheetColor: androidx.compose.ui.graphics.Color get() = com.music.spotui.ui.theme.glassOf(com.music.spotui.ui.theme.Seam.field)
 
 /**
  * Name of the output playing now: the Connect device, else the headphones this phone
@@ -107,25 +108,16 @@ private val SheetColor: androidx.compose.ui.graphics.Color get() = tone(0xFF2828
 @Composable
 fun activeDeviceLabel(): String {
     SongPlayer.activeDevice.value?.let { return it.name }
-    val route = rememberAudioRoute()
-    return when (route.kind) {
-        // "This phone", in the player as in the official app. Spotify Connect still lists it under
-        // the device's own name (the engine registers that name); only this label says "this phone".
-        AudioRoute.Kind.SPEAKER -> stringResource(R.string.connect_phone_is_self)
-        AudioRoute.Kind.BLUETOOTH -> route.name.ifBlank { stringResource(R.string.label_bluetooth) }
-        AudioRoute.Kind.WIRED -> stringResource(R.string.headphones)
-    }
+    // "This phone", in the player as in the official app. Spotify Connect still lists it under
+    // the device's own name (the engine registers that name); only this label says "this phone".
+    return rememberAudioRoute().label() ?: stringResource(R.string.connect_phone_is_self)
 }
 
 /** The icon of the output playing now, matching [activeDeviceLabel]: a phone when this phone plays. */
 @Composable
 fun activeDeviceIcon(): ImageVector {
     SongPlayer.activeDevice.value?.let { return deviceIcon(it.type) }
-    return when (rememberAudioRoute().kind) {
-        AudioRoute.Kind.SPEAKER -> Icons.Default.Smartphone
-        AudioRoute.Kind.BLUETOOTH -> Icons.Default.Bluetooth
-        AudioRoute.Kind.WIRED -> Icons.Default.Headphones
-    }
+    return rememberAudioRoute().look.icon
 }
 
 /**
@@ -154,10 +146,11 @@ fun playingExtensionName(): String? {
 }
 
 private fun deviceIcon(type: String): ImageVector = when (type.uppercase()) {
-    "SMARTPHONE", "TABLET" -> Icons.Default.Smartphone
-    "SPEAKER", "AVR", "STB", "AUDIO_DONGLE" -> Icons.Default.Speaker
-    "TV", "CAST_VIDEO", "GAME_CONSOLE" -> Icons.Default.Tv
-    else -> Icons.Default.Computer
+    "SMARTPHONE", "TABLET" -> SeamIcons.phone
+    "SPEAKER", "AVR", "STB", "AUDIO_DONGLE", "CAST_AUDIO" -> SeamIcons.speaker
+    "TV", "CAST_VIDEO", "GAME_CONSOLE" -> SeamIcons.tv
+    "AUTOMOBILE", "CAR_THING" -> SeamIcons.car
+    else -> SeamIcons.computer
 }
 
 // ── Connect: where the music plays ──
@@ -173,7 +166,7 @@ fun DevicesSheet(onDismiss: () -> Unit) {
     val route = rememberAudioRoute()
     val headphones = remote == null && route.kind != AudioRoute.Kind.SPEAKER
     if (quality) QualitySheet(onDismiss = { quality = false })
-    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss, containerColor = SheetColor) {
+    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
             Text(
                 stringResource(R.string.listen_on),
@@ -184,7 +177,7 @@ fun DevicesSheet(onDismiss: () -> Unit) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
-                    .clip(RoundedCornerShape(16.dp)).background(tone(0xFF333333)).padding(16.dp),
+                    .clip(RoundedCornerShape(6.dp)).background(AppText.copy(alpha = .08f)).padding(16.dp),
             ) {
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -193,7 +186,7 @@ fun DevicesSheet(onDismiss: () -> Unit) {
                         if (remote == null) Text(
                             stringResource(streamingLabel(com.music.spotui.data.preferences.getStreamingQuality(context, com.music.spotui.data.DataSaver.metered))),
                             color = Color(0xFFDDDDDD), fontSize = 12.sp, fontWeight = FontWeight.Medium,
-                            modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF4A4A4A))
+                            modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(6.dp)).background(AppText.copy(alpha = .14f))
                                 .clickable { quality = true }.padding(horizontal = 6.dp, vertical = 2.dp),
                         )
                     }
@@ -207,8 +200,7 @@ fun DevicesSheet(onDismiss: () -> Unit) {
                 Icon(
                     when {
                         remote != null -> deviceIcon(remote.type)
-                        headphones -> Icons.Default.Headphones
-                        else -> Icons.Default.Smartphone
+                        else -> route.look.icon
                     },
                     contentDescription = null, tint = Green, modifier = Modifier.padding(start = 12.dp).size(40.dp),
                 )
@@ -217,14 +209,14 @@ fun DevicesSheet(onDismiss: () -> Unit) {
             val list = devices
             val self = list?.firstOrNull { it.isSelf }
             // This phone's speaker: from headphones (the system's output picker), or back from a Connect device.
-            if (remote != null || headphones) DeviceRow(Icons.Default.Smartphone, stringResource(R.string.connect_phone_is_self), null) {
+            if (remote != null || headphones) DeviceRow(SeamIcons.phone, stringResource(R.string.connect_phone_is_self), null) {
                 if (remote != null) self?.let { SongPlayer.transferTo(it) } else AudioRoute.pickOutput(context)
                 onDismiss()
             }
             // The headphones this phone plays into, while a Connect device has the music.
             if (remote != null && route.kind != AudioRoute.Kind.SPEAKER || headphones) DeviceRow(
-                Icons.Default.Headphones,
-                if (route.kind == AudioRoute.Kind.BLUETOOTH) route.name.ifBlank { stringResource(R.string.label_bluetooth) } else stringResource(R.string.headphones),
+                route.look.icon,
+                route.label().orEmpty(),
                 if (route.kind == AudioRoute.Kind.BLUETOOTH) stringResource(R.string.label_bluetooth) else null,
                 current = headphones,
             ) {
@@ -247,7 +239,7 @@ fun DevicesSheet(onDismiss: () -> Unit) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)
-                    .clip(RoundedCornerShape(12.dp)).background(tone(0xFF333333))
+                    .clip(RoundedCornerShape(6.dp)).background(AppText.copy(alpha = .08f))
                     .clickable { AudioRoute.openBluetooth(context) }.padding(14.dp),
             ) {
                 Icon(Icons.Default.Bluetooth, null, tint = Green, modifier = Modifier.size(26.dp))
@@ -298,10 +290,9 @@ fun QualitySheet(onDismiss: () -> Unit) {
             if (bitrate <= 0) "" else "${codecName(mime)} · ${bitrate / 1000} kbit/s"
         }
     }
-    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss, containerColor = SheetColor) {
+    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
-            Text(stringResource(R.string.quality_sheet_title), color = AppText, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            SettingHeading(stringResource(R.string.quality_sheet_title))
             val text = now
             Text(
                 when {
@@ -309,7 +300,7 @@ fun QualitySheet(onDismiss: () -> Unit) {
                     text.isBlank() -> stringResource(R.string.quality_now_unknown)
                     else -> stringResource(R.string.quality_now, text)
                 },
-                color = Green, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                color = Green, fontSize = 15.sp, modifier = Modifier.padding(horizontal = PageMargin, vertical = 4.dp),
             )
             // The level of the network in use now (Wi-Fi and mobile data each keep their own).
             if (!local) StreamingQualityPicker(Modifier.padding(top = 12.dp), cellular = com.music.spotui.data.DataSaver.metered,
@@ -418,7 +409,7 @@ private object JamLinks {
 @Composable
 fun SleepTimerSheet(onDismiss: () -> Unit) {
     val active = SongPlayer.sleepEndsAt.value != null
-    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss, containerColor = SheetColor) {
+    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
             Text(
                 stringResource(R.string.context_menu_sleep_timer),
@@ -481,12 +472,11 @@ fun QueueSheet(contextName: String, onDismiss: () -> Unit) {
     com.music.spotui.ui.components.LookSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = SheetColor,
     ) {
         Column(modifier = Modifier.fillMaxWidth().fillMaxHeight(0.92f).navigationBarsPadding()) {
-            Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+            Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 20.dp)) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.action_queue_label), color = AppText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_queue_label), color = AppText, style = com.music.spotui.ui.theme.AppType.PlayerTitle)
                     if (contextName.isNotBlank()) Row(modifier = Modifier.padding(top = 4.dp)) {
                         Text(stringResource(R.string.playing_on), color = AppText.copy(alpha = 0.7f), fontSize = 14.sp)
                         Text(contextName, color = AppText, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -526,12 +516,12 @@ fun QueueSheet(contextName: String, onDismiss: () -> Unit) {
                     }
                 }
                 item(key = "queue") { QueueList(q, contextName, editing, listState) }
-                // What comes after the last song, as the Autoplay button below sets it.
-                item(key = "autoplay-hint") {
+                // What comes after the last song: silence.
+                item(key = "end-hint") {
                     Text(
-                        stringResource(if (com.music.spotui.data.preferences.AutoplayPref.on) R.string.autoplay_hint_on else R.string.autoplay_hint_off),
-                        color = com.music.spotui.ui.theme.AppMuted, fontSize = 13.sp,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        stringResource(R.string.queue_stops_hint),
+                        color = AppText.copy(alpha = .7f), fontSize = 14.sp,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp),
                     )
                 }
             }
@@ -545,17 +535,12 @@ fun QueueSheet(contextName: String, onDismiss: () -> Unit) {
                         0f to sheet.copy(alpha = 0f), 0.3f to sheet.copy(alpha = 0.75f), 0.55f to sheet))
                     .padding(start = 16.dp, end = 16.dp, top = 40.dp, bottom = 6.dp),
             ) {
-                QueueAction(Icons.Default.Shuffle, stringResource(R.string.play_mode_item_shuffle_title), shuffle, Modifier.weight(1f)) {
+                QueueAction(SeamIcons.shuffle, stringResource(R.string.play_mode_item_shuffle_title), shuffle, Modifier.weight(1f)) {
                     SongPlayer.setShuffle(!shuffle); state.shuffle.value = !shuffle
                 }
                 val mode = SongPlayer.repeatMode.value
-                QueueAction(when (mode) { 2 -> Icons.Default.RepeatOne; 3 -> RepeatIcons.once; else -> Icons.Default.Repeat }, stringResource(R.string.np_content_desc_repeat), mode != 0, Modifier.weight(1f)) {
+                QueueAction(when (mode) { 2 -> SeamIcons.repeatOne; 3 -> SeamIcons.repeatOnce; else -> SeamIcons.repeat }, stringResource(R.string.np_content_desc_repeat), mode != 0, Modifier.weight(1f)) {
                     SongPlayer.cycleRepeat()
-                }
-                val autoplay = com.music.spotui.data.preferences.AutoplayPref.on
-                val ctx = androidx.compose.ui.platform.LocalContext.current
-                QueueAction(Icons.Default.AllInclusive, stringResource(R.string.settings_autoplay_title), autoplay, Modifier.weight(1f)) {
-                    com.music.spotui.data.preferences.AutoplayPref.set(ctx, !autoplay)
                 }
                 QueueAction(Icons.Outlined.Timer, stringResource(R.string.np_content_desc_sleep_timer), SongPlayer.sleepEndsAt.value != null, Modifier.weight(1f)) {
                     showTimer = true
@@ -972,21 +957,19 @@ private fun QueueSheetRow(
     trailing: @Composable () -> Unit,
     onClick: () -> Unit,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val rec = com.music.spotui.ui.screens.SmartShuffle.isRecommendation(song.spotifyTrackId)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .height(QueueRowHeight)
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp),
+            .padding(start = 24.dp, end = 20.dp),
     ) {
         leading()
         GlideImage(
             transition = CrossFade,
             model = song.coverUri, contentDescription = "", contentScale = ContentScale.Crop,
-            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)),
+            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)),
         )
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -1001,18 +984,10 @@ private fun QueueSheetRow(
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                // Mixed in by smart shuffle: marked, as in the official app, not taken for one of the playlist's songs.
-                if (rec) { Icon(Icons.Outlined.AutoAwesome, contentDescription = stringResource(R.string.smart_shuffle_recommended), tint = Green, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)) }
                 if (song.explicit) { ExplicitBadge(); Spacer(Modifier.width(6.dp)) }
                 Text(song.singer, color = AppText.copy(alpha = 0.7f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (rec) Icon(
-            Icons.Outlined.AddCircleOutline,
-            contentDescription = stringResource(R.string.smart_shuffle_add),
-            tint = AppText,
-            modifier = Modifier.padding(end = 12.dp).size(26.dp).clip(CircleShape).clickable { com.music.spotui.ui.screens.SmartShuffle.keep(context, song) },
-        )
         trailing()
     }
 }

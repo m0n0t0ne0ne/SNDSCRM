@@ -303,7 +303,7 @@ private fun PlayRow(item: RecentItem, modifier: Modifier = Modifier, onClick: ()
             model = item.images.best(300)?.url.orEmpty(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(3.dp)),
+            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(6.dp)),
         )
         Column(Modifier.padding(start = 12.dp).weight(1f)) {
             Text(item.title, color = AppText, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -328,7 +328,7 @@ private fun RecentCover(context: RecentItem, size: Dp) {
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(size).clip(
-                if (context.kind == MediaKind.ARTIST) CircleShape else RoundedCornerShape(4.dp),
+                if (context.kind == MediaKind.ARTIST) CircleShape else RoundedCornerShape(6.dp),
             ),
         )
         if (context.uri == LIKED_URI || context.kind == MediaKind.COLLECTION) {

@@ -160,13 +160,14 @@ fun LibraryScreen(navController: NavController) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp, 12.dp, 16.dp, 8.dp)
+                .padding(24.dp, 18.dp, 24.dp, 4.dp)
         ) {
             Text(
                 text = stringResource(R.string.navigationbar_musicappitems_yourlibrary_title),
                 fontWeight = FontWeight.Bold,
                 color = AppText,
-                fontSize = 22.sp,
+                fontFamily = com.music.spotui.ui.theme.AppSansTitle,
+                fontSize = 34.sp,
                 // The title itself scrolls the list to its top in the official app
                 // ("Appuyez pour faire défiler jusqu'en haut de la liste").
                 modifier = Modifier
@@ -177,12 +178,17 @@ fun LibraryScreen(navController: NavController) {
                     ) { com.music.spotui.ui.navigation.TabReselect.emit(Routes.Library.route) },
             )
             var creating by remember { mutableStateOf(false) }
+            // Asked for from the held Library tab.
+            val asked = com.music.spotui.ui.navigation.TabRequest.create
+            androidx.compose.runtime.LaunchedEffect(asked) {
+                if (asked) { creating = true; com.music.spotui.ui.navigation.TabRequest.create = false }
+            }
             if (creating) LibraryCreateSheet(navController, onDismiss = { creating = false }, onLibraryChanged = { libraryViewModel.load() })
             Icon(
                 painter = painterResource(R.drawable.ic_add),
                 contentDescription = stringResource(R.string.create_playlist_content_description),
                 tint = AppText,
-                modifier = Modifier.pressable(0.96f) { creating = true }.padding(end = 14.dp).size(22.dp),
+                modifier = Modifier.pressable(0.96f) { creating = true }.padding(12.dp).size(22.dp),
             )
             Icon(
                 imageVector = Icons.Default.Search,
@@ -192,7 +198,7 @@ fun LibraryScreen(navController: NavController) {
                         searchActive = !searchActive
                         if (!searchActive) searchQuery = ""
                     }
-                    .padding(end = 14.dp)
+                    .padding(12.dp)
                     .size(22.dp)
                     ,
             )
@@ -220,7 +226,7 @@ fun LibraryScreen(navController: NavController) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp, 0.dp, 16.dp, 4.dp)
+                .padding(24.dp, 0.dp, 24.dp, 4.dp)
         ) {
             var sorting by remember { mutableStateOf(false) }
             if (sorting) LibrarySortSheet(onDismiss = { sorting = false })
@@ -229,8 +235,8 @@ fun LibraryScreen(navController: NavController) {
                 modifier = Modifier.pressable(0.96f) { sorting = true }.padding(vertical = 4.dp),
             ) {
                 Icon(Icons.Default.SwapVert, contentDescription = null, tint = AppText, modifier = Modifier.size(18.dp))
-                Text(stringResource(sortLabel(LibraryOrder.sort)), color = AppText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(start = 6.dp))
+                Text(stringResource(sortLabel(LibraryOrder.sort)), color = AppMuted, fontSize = 15.sp,
+                    modifier = Modifier.padding(start = 8.dp))
             }
             Spacer(modifier = Modifier.weight(1f))
             Icon(
@@ -251,8 +257,8 @@ fun LibraryScreen(navController: NavController) {
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp, 0.dp, 16.dp, 6.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .padding(24.dp, 0.dp, 24.dp, 6.dp)
+                    .clip(RoundedCornerShape(6.dp))
                     .background(tone(0xFF252525))
                     .padding(horizontal = 12.dp),
             ) {
@@ -358,25 +364,14 @@ private fun LibraryChipRow(chosen: com.music.spotui.data.local.LibraryChip, onTa
         com.music.spotui.data.local.LibraryChip.SONGS to R.string.library_chip_songs,
     )
     Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(androidx.compose.foundation.rememberScrollState())
-            .padding(16.dp, 0.dp, 16.dp, 6.dp),
+            .padding(horizontal = 13.dp),
     ) {
         for ((chip, label) in chips) {
             val on = chip == chosen
-            Text(
-                stringResource(label),
-                color = if (on) Color.Black else AppText,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(if (on) com.music.spotui.ui.theme.AppAccent else tone(0xFF2A2A2A))
-                    .clickable { onTap(chip) }
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
-            )
+            com.music.spotui.ui.components.SeamChip(stringResource(label), on) { onTap(chip) }
         }
     }
 }
@@ -485,6 +480,7 @@ fun SumUpLibraryScreen(
         }
     }
 
+    val playingFrom = com.music.spotui.di.SongPlayer.nowPlaying.value.contextUri
     Box(Modifier.fillMaxSize().padding(padding)) {
     LazyColumn(
         state = listState,
@@ -497,6 +493,8 @@ fun SumUpLibraryScreen(
             val key = LibraryOrder.key(entry)
             val dragged = dragKey == key
             val movable = reorderLevel != null && index >= pinned
+            val nowOn = playingFrom.isNotBlank() && (entry.uri == playingFrom ||
+                (entry.spotifyId == Api.HomeCache.LIKED_SONGS_ID && playingFrom.contains(":collection") && !playingFrom.contains(":artist:")))
             Row(
                 horizontalArrangement = Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically,
@@ -512,7 +510,7 @@ fun SumUpLibraryScreen(
                         translationY = if (dragged) dragOffset else 0f
                         if (dragged) { scaleX = 1.03f; scaleY = 1.03f }
                     }
-                    .background(if (dragged) tone(0xFF2A2A2A) else Color.Transparent, RoundedCornerShape(8.dp))
+                    .background(if (dragged) tone(0xFF2A2A2A) else Color.Transparent, RoundedCornerShape(6.dp))
                     .pressable(0.96f, onPressHint = { prefetchLibraryEntry(entry) }) { openLibraryEntry(entry, navController) }
                     // Inside the clickable, so a long press that ends without moving opens nothing.
                     .then(if (!movable) Modifier else Modifier.pointerInput(key) {
@@ -528,22 +526,20 @@ fun SumUpLibraryScreen(
                         ) } finally { if (dragKey == key) finish() }
                     })
                     .fillMaxWidth()
-                    .padding(20.dp, 6.dp)
+                    .padding(24.dp, 8.dp, 10.dp, 8.dp)
             ) {
-                LibraryEntryCover(entry, Modifier
-                    .size(55.dp)
-                    .clip(RoundedCornerShape(if (entry.isPlaylist) 6.dp else 4.dp)),
-                )
-                Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
-                    Text(text = entry.name, color = AppText, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                LibraryEntryCover(entry, Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)))
+                Column(modifier = Modifier.padding(start = 14.dp).weight(1f)) {
+                    // The list the music comes from is in the accent.
+                    Text(text = entry.name, color = if (nowOn) com.music.spotui.ui.theme.AppAccent else AppText, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (entry.pinned || entry.subtitle.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
                         if (entry.pinned) Icon(Icons.Default.PushPin, null, tint = com.music.spotui.ui.theme.AppAccent,
                             modifier = Modifier.padding(end = 4.dp).size(12.dp))
-                        Text(text = entry.subtitle, color = AppMuted, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(text = entry.subtitle, color = AppMuted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 if (entry.uri.isNotBlank() && !LibraryEdits.isPending(entry.spotifyId)) Icon(Icons.Default.MoreVert, stringResource(R.string.content_description_context_menu),
-                    tint = AppMuted, modifier = Modifier.size(36.dp).clip(CircleShape).clickable { itemMenu = entry }.padding(6.dp))
+                    tint = AppMuted, modifier = Modifier.size(44.dp).clip(CircleShape).clickable { itemMenu = entry }.padding(10.dp))
             }
         }
         // ── Artists the user follows on Spotify ──
@@ -554,7 +550,7 @@ fun SumUpLibraryScreen(
                     color = AppText,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(20.dp, 16.dp, 20.dp, 4.dp),
+                    modifier = Modifier.padding(24.dp, 24.dp, 24.dp, 8.dp),
                 )
             }
             items(followedArtists) { artist ->
@@ -562,21 +558,20 @@ fun SumUpLibraryScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.pressable(0.96f) { navController.navigate(artistRoute(artist.name, artist.id)) }
                         .fillMaxWidth()
-                        .padding(20.dp, 6.dp)
-                        
+                        .padding(24.dp, 8.dp, 16.dp, 8.dp)
                 ) {
                     GlideImage(
                         transition = CrossFade,
                         modifier = Modifier
-                            .size(55.dp)
+                            .size(48.dp)
                             .clip(CircleShape),
                         model = artist.coverUri,
                         contentScale = ContentScale.Crop,
                         contentDescription = ""
                     )
                     Column(modifier = Modifier.padding(start = 12.dp)) {
-                        Text(text = artist.name, color = AppText, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(text = stringResource(R.string.artist_subtitle), color = AppMuted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        Text(text = artist.name, color = AppText, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(text = stringResource(R.string.artist_subtitle), color = AppMuted, fontSize = 14.sp)
                     }
                 }
             }
@@ -727,9 +722,9 @@ fun LibraryGridScreen(
             .fillMaxSize()
             .padding(padding)
             .background(com.music.spotui.ui.theme.AppBackground),
-        contentPadding = PaddingValues(16.dp, 10.dp, 16.dp, com.music.spotui.ui.components.bottomBarsSpace()),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        contentPadding = PaddingValues(24.dp, 10.dp, 24.dp, com.music.spotui.ui.components.bottomBarsSpace()),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         itemsIndexed(rows, key = { _, e -> LibraryOrder.key(e) }) { index, entry ->
             val key = LibraryOrder.key(entry)
@@ -765,11 +760,11 @@ fun LibraryGridScreen(
                 LibraryEntryCover(entry, Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
-                    .clip(RoundedCornerShape(if (entry.isPlaylist) 6.dp else 4.dp)),
+                    .clip(com.music.spotui.ui.theme.AppShapes.Cover),
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(text = entry.name, color = AppText, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(text = entry.subtitle, color = AppMuted, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(text = entry.name, color = AppText, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(text = entry.subtitle, color = AppMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (followedArtists.isNotEmpty()) {
@@ -820,13 +815,13 @@ private fun LibrarySkeleton(padding: PaddingValues) {
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp, 6.dp)
+                    .padding(24.dp, 8.dp)
             ) {
-                Box(modifier = Modifier.size(55.dp).clip(RoundedCornerShape(4.dp)).background(tone(0xFF1E1E1E)))
+                Box(modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)).background(tone(0xFF1E1E1E)))
                 Column(modifier = Modifier.padding(start = 12.dp)) {
-                    Box(modifier = Modifier.height(14.dp).width(160.dp).clip(RoundedCornerShape(3.dp)).background(tone(0xFF1E1E1E)))
+                    Box(modifier = Modifier.height(14.dp).width(160.dp).clip(RoundedCornerShape(6.dp)).background(tone(0xFF1E1E1E)))
                     Spacer(modifier = Modifier.height(6.dp))
-                    Box(modifier = Modifier.height(11.dp).width(90.dp).clip(RoundedCornerShape(3.dp)).background(tone(0xFF1E1E1E)))
+                    Box(modifier = Modifier.height(11.dp).width(90.dp).clip(RoundedCornerShape(6.dp)).background(tone(0xFF1E1E1E)))
                 }
             }
         }
@@ -845,7 +840,6 @@ private fun AccountSheet(
     com.music.spotui.ui.components.LookSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = tone(0xFF1A1A1A),
     ) {
         Column(modifier = Modifier.navigationBarsPadding()) {
             Row(
@@ -915,7 +909,7 @@ private fun sortLabel(sort: LibraryOrder.Sort) = when (sort) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LibrarySortSheet(onDismiss: () -> Unit) {
-    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss, containerColor = tone(0xFF282828)) {
+    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
             Text(stringResource(R.string.filter_and_sort_sort_section_title), color = AppText, fontSize = 18.sp,
                 fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))

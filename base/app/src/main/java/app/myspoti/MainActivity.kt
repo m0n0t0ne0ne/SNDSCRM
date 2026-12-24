@@ -74,7 +74,6 @@ class MainActivity : AppCompatActivity() {
     /** The one-time setup screen (permissions, battery) after signing in. */
     private var setupNeeded by mutableStateOf(false)
     /** In the picture-in-picture window: only the music video is drawn. */
-    private var inPip by mutableStateOf(false)
     /** Debug builds: `am start ... --ez showLook true` opens the look step alone, signed in or not. */
     private var showLook by mutableStateOf(false)
     /** The "new look" popup was already shown (or the onboarding look step covered it). */
@@ -129,9 +128,6 @@ class MainActivity : AppCompatActivity() {
                         }
                         // "Ask each time": the download quality question, above every screen.
                         com.music.spotui.ui.components.DownloadAskHost()
-                        // Picture-in-picture: the clip alone, over the app (which stays composed underneath,
-                        // so coming back finds the same screen).
-                        if (inPip) com.music.spotui.ui.components.PipVideo()
                     }
                 } }
             }
@@ -151,39 +147,16 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) handle(intent)
     }
 
-    // Leaving the app (Home, recents) while a music video plays: it goes on in a small window.
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        val mv = com.music.spotui.video.MusicVideoController
-        if (!com.music.spotui.data.preferences.MusicVideoPref.on || !mv.on.value || mv.player == null) return
-        if (!com.music.spotui.di.SongPlayer.isPlaying() || isInPictureInPictureMode) return
-        val ratio = mv.aspect.floatValue.coerceIn(0.5f, 2.3f)
-        runCatching {
-            enterPictureInPictureMode(
-                android.app.PictureInPictureParams.Builder()
-                    .setAspectRatio(android.util.Rational((ratio * 1000).toInt(), 1000))
-                    .build(),
-            )
-        }
-    }
-
-    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
-        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
-        inPip = isInPictureInPictureMode
-        com.music.spotui.video.MusicVideoController.inPip.value = isInPictureInPictureMode
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)
     }
 
-    // The clip player follows the app on screen: paused with its side jobs in the background.
     override fun onStart() {
         // Beta and dev builds only, like the log button: a stable release has no freeze reports to read.
         if (app.myspoti.engine.BuildConfig.DEBUG) app.myspoti.host.android.MainThreadWatch.start()
         super.onStart()
-        com.music.spotui.video.MusicVideoController.onForeground()
+        com.music.spotui.di.AppVisible.now = true
         // The song shown may have been liked or unliked in another app meanwhile.
         com.music.spotui.di.SongPlayer.refreshLikedIfStale()
         // Asked for over adb (TestControlReceiver's "screenon"): One UI ignores the huge
@@ -195,7 +168,7 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         app.myspoti.host.android.MainThreadWatch.stop()
-        if (!isChangingConfigurations) com.music.spotui.video.MusicVideoController.onBackground()
+        if (!isChangingConfigurations) com.music.spotui.di.AppVisible.now = false
     }
 
     override fun onDestroy() {

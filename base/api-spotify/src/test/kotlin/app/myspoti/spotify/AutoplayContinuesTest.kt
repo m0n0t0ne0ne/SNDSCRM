@@ -124,6 +124,25 @@ class AutoplayContinuesTest {
         assertEquals("""{"contextUri":"spotify:playlist:radio","index":1}""", plays().single())
     }
 
+    @Test fun `similar songs the page did not mark are known by their row ids`() = runBlocking {
+        fun row(name: String, idLength: Int) = track(name, provider = "context").replace("\"uid\":\"u$name\"", "\"uid\":\"${name.padEnd(idLength, '0')}\"")
+        ready()
+        shows("A", state(row("A", 16), row("X", 80)))
+        assertEquals("autoplay", player.state.value?.next?.provider)
+        shows("X", state(row("X", 80), positionMs = 199_000))
+        shows("A", state(row("A", 16), row("B", 16)))
+        waitFor("radio") { plays().isNotEmpty() }
+        assertEquals("""{"contextUri":"spotify:playlist:radio","index":1}""", plays().single())
+    }
+
+    @Test fun `a made-for-you list with long row ids is its own`() = runBlocking {
+        fun row(name: String) = track(name, provider = "context").replace("\"uid\":\"u$name\"", "\"uid\":\"${name.padEnd(80, '0')}\"")
+        ready()
+        shows("A", state(row("A"), row("B")))
+        assertEquals("context", player.state.value?.next?.provider)
+        assertEquals("context", player.state.value?.item?.provider)
+    }
+
     @Test fun `no radio - the last similar song plays alone and Spotify goes on from it`() = runBlocking {
         ready()
         player.radioOf = { error("offline") }

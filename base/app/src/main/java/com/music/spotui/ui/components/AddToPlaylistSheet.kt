@@ -99,7 +99,6 @@ fun AddToPlaylistSheet(
     com.music.spotui.ui.components.LookSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = tone(0xFF1A1A1A),
     ) {
         Column(modifier = Modifier.navigationBarsPadding().imePadding()) {
             Text(
@@ -150,7 +149,7 @@ internal fun PickRow(playlist: EditablePlaylist, onClick: () -> Unit) {
     ) {
         GlideImage(
             transition = CrossFade,
-            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)),
+            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)),
             model = playlist.imageUrl,
             contentScale = ContentScale.Crop,
             failure = placeholder(R.drawable.placeholder),

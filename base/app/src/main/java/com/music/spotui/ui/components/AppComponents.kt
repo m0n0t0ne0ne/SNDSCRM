@@ -10,6 +10,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -101,20 +102,20 @@ fun Loader(kind: SkeletonKind = SkeletonKind.List) {
             SkeletonKind.Home -> {
                 repeat(4) {
                     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        repeat(2) { Box(Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(4.dp)).background(tile)) }
+                        repeat(2) { Box(Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(6.dp)).background(tile)) }
                     }
                 }
                 repeat(2) {
-                    Box(Modifier.padding(top = 24.dp, bottom = 12.dp).width(180.dp).height(18.dp).clip(RoundedCornerShape(4.dp)).background(line))
+                    Box(Modifier.padding(top = 24.dp, bottom = 12.dp).width(180.dp).height(18.dp).clip(RoundedCornerShape(6.dp)).background(line))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        repeat(3) { Box(Modifier.size(140.dp).clip(RoundedCornerShape(4.dp)).background(tile)) }
+                        repeat(3) { Box(Modifier.size(140.dp).clip(RoundedCornerShape(6.dp)).background(tile)) }
                     }
                 }
             }
             SkeletonKind.Header -> {
-                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 24.dp, bottom = 20.dp).size(220.dp).clip(RoundedCornerShape(4.dp)).background(tile))
-                Box(Modifier.width(200.dp).height(22.dp).clip(RoundedCornerShape(4.dp)).background(line))
-                Box(Modifier.padding(top = 10.dp, bottom = 20.dp).width(120.dp).height(14.dp).clip(RoundedCornerShape(4.dp)).background(line))
+                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 24.dp, bottom = 20.dp).size(220.dp).clip(RoundedCornerShape(6.dp)).background(tile))
+                Box(Modifier.width(200.dp).height(22.dp).clip(RoundedCornerShape(6.dp)).background(line))
+                Box(Modifier.padding(top = 10.dp, bottom = 20.dp).width(120.dp).height(14.dp).clip(RoundedCornerShape(6.dp)).background(line))
                 SkeletonRows(tile, line, 6)
             }
             SkeletonKind.List -> SkeletonRows(tile, line, 9)
@@ -138,7 +139,7 @@ fun SkeletonList(count: Int = 6, round: Boolean = false, modifier: Modifier = Mo
         if (round) repeat(count) {
             Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape).background(tone(0xFF242424)))
-                Box(Modifier.padding(start = 12.dp).width(150.dp).height(14.dp).clip(RoundedCornerShape(4.dp)).background(tone(0xFF2A2A2A)))
+                Box(Modifier.padding(start = 12.dp).width(150.dp).height(14.dp).clip(RoundedCornerShape(6.dp)).background(tone(0xFF2A2A2A)))
             }
         } else SkeletonRows(tone(0xFF242424), tone(0xFF2A2A2A), count)
     }
@@ -161,10 +162,10 @@ fun SkeletonLyrics(color: Color, modifier: Modifier = Modifier) {
 private fun SkeletonRows(tile: Color, line: Color, count: Int) {
     repeat(count) {
         Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)).background(tile))
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)).background(tile))
             Column(Modifier.padding(start = 12.dp)) {
-                Box(Modifier.width(170.dp).height(14.dp).clip(RoundedCornerShape(4.dp)).background(line))
-                Box(Modifier.padding(top = 8.dp).width(110.dp).height(12.dp).clip(RoundedCornerShape(4.dp)).background(line))
+                Box(Modifier.width(170.dp).height(14.dp).clip(RoundedCornerShape(6.dp)).background(line))
+                Box(Modifier.padding(top = 8.dp).width(110.dp).height(12.dp).clip(RoundedCornerShape(6.dp)).background(line))
             }
         }
     }
@@ -172,32 +173,25 @@ private fun SkeletonRows(tile: Color, line: Color, count: Int) {
 
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
-fun MiniPlayer(navController: NavHostController) {
+fun MiniPlayer(colors: com.music.spotui.ui.theme.SeamColors, line: Color) {
     val vm : PlayerViewModel = viewModel()
     val songTitle = vm.currentSongTitle.value
     val songSinger = vm.currentSongSinger.value
     val songCoverUri = vm.currentSongCoverUri.value
     val songPlayingState = vm.currentSongPlayingState.value
     val songId = vm.currentSongId.value
-    val liked = vm.likeState.value
     val np by SongPlayer.nowPlaying
     val context = LocalContext.current
     // A29: where the sound goes when it is not this phone's speaker. rememberAudioRoute
     // follows devices coming and going, so plugging a headset or getting in the car
     // updates the label without the screen reopening.
     val route = rememberAudioRoute()
-    val routeLabel = when (route.kind) {
-        AudioRoute.Kind.SPEAKER -> null
-        AudioRoute.Kind.BLUETOOTH -> route.name.ifBlank { stringResource(R.string.label_bluetooth) }
-        AudioRoute.Kind.WIRED -> stringResource(R.string.headphones)
-    }
+    val routeLabel = route.label()
 
-    // Card tint from the cover — extracted once per cover, not on every recomposition.
-    var tint by remember { mutableStateOf(Palette.cachedFirst(songCoverUri) ?: Color(0xFF2A2A2A)) }
+    // The colours other screens ask for, read ahead: they open already tinted.
     LaunchedEffect(songCoverUri) {
         if (songCoverUri.isNotBlank()) {
-            Palette().extractFirstColorFromImageUrl(context, songCoverUri) { tint = it }
-            // Warm the full player's background colour: it opens already tinted.
+            Palette().extractFirstColorFromImageUrl(context, songCoverUri) { }
             Palette().extractSecondColorFromCoverUrl(context, songCoverUri) { }
         }
     }
@@ -208,45 +202,22 @@ fun MiniPlayer(navController: NavHostController) {
         com.bumptech.glide.Glide.with(context).load(songCoverUri).preload()
     }
 
-    // A new song cross-fades the card's colour instead of snapping to it.
-    val animatedTint by androidx.compose.animation.animateColorAsState(tint, androidx.compose.animation.core.tween(400), label = "miniTint")
-
-    // The Canvas of the song playing is looked up and loaded now, so the full player
-    // opens on it directly instead of showing the cover first.
-    val energy by app.myspoti.power.EnergySettings.state.collectAsStateWithLifecycle()
-    LaunchedEffect(np.uri, energy.policy.allowCanvas, com.music.spotui.data.DataSaver.active) {
-        val id = np.uri.removePrefix("spotify:track:").takeIf { np.uri.startsWith("spotify:track:") } ?: return@LaunchedEffect
-        if (!energy.policy.allowCanvas || com.music.spotui.data.DataSaver.active) return@LaunchedEffect
-        val url = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { com.music.spotui.di.Graph.api.getCanvasUrl(id) }.getOrNull()
-        } ?: return@LaunchedEffect
-        CanvasPlayer.preload(context, url)
-    }
-
     // The next song, made ready while this one plays, so a skip shows it whole at once: its big
-    // cover (on storage, not in memory), its colour, and its Canvas (the address always, the clip
-    // itself on storage over Wi-Fi only). After the current song's own loads.
-    LaunchedEffect(np.next?.spotifyTrackId, energy.policy.allowCanvas, com.music.spotui.data.DataSaver.active) {
+    // cover (on storage, not in memory) and its colour. After the current song's own loads.
+    LaunchedEffect(np.next?.spotifyTrackId) {
         val next = np.next ?: return@LaunchedEffect
         kotlinx.coroutines.delay(2_500)
         if (next.coverUri.isNotBlank()) {
             com.bumptech.glide.Glide.with(context).downloadOnly().load(next.coverUri).submit()
             Palette().extractFirstColorFromImageUrl(context, next.coverUri) { }
+            Palette().extractFieldFromCover(context, next.coverUri) { }
             Palette().extractSecondColorFromCoverUrl(context, next.coverUri) { }
         }
-        if (next.spotifyTrackId.isBlank() || !energy.policy.allowCanvas || com.music.spotui.data.DataSaver.active) return@LaunchedEffect
-        val url = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { com.music.spotui.di.Graph.api.getCanvasUrl(next.spotifyTrackId) }.getOrNull()
-        } ?: return@LaunchedEffect
-        if (!com.music.spotui.data.DataSaver.metered) CanvasPlayer.warm(context, url)
     }
 
     // The thin bar moves ~2 px/s: 4 ticks a second look identical to 20.
     // Covered by the full player: no ticks (they redrew the whole window under it).
     val frame = rememberFrameClock(songPlayingState && !com.music.spotui.ui.navigation.PlayerSheet.open.value, fps = 4)
-
-    var showDevices by remember { mutableStateOf(false) }
-    if (showDevices) DevicesSheet { showDevices = false }
 
     // Swipe the track info left/right to change track: [previous, current, next].
     val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = 1, pageCount = { 3 })
@@ -270,27 +241,30 @@ fun MiniPlayer(navController: NavHostController) {
         }
     }
 
-    Column(
-        modifier = Modifier.pressable(0.96f) { com.music.spotui.ui.navigation.PlayerSheet.show() }
+    val sheet = com.music.spotui.ui.navigation.PlayerSheet
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val ink = colors.ink
+    val soft = colors.soft
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(SongRow)
             // Where the full player rises from and sinks back to.
-            .onGloballyPositioned { com.music.spotui.ui.navigation.PlayerSheet.miniTop = it.boundsInWindow().top }
-            .padding(horizontal = 8.dp)
-            .shadow(12.dp, com.music.spotui.ui.theme.AppShapes.MiniPlayer, clip = false)
-            .clip(com.music.spotui.ui.theme.AppShapes.MiniPlayer)
-            // The cover's colour, deepened a little so white text always reads on it.
-            .background(androidx.compose.ui.graphics.lerp(animatedTint, Color.Black, 0.18f))
+            .onGloballyPositioned { sheet.miniTop = it.boundsInWindow().top }
+            // Pulled up, the player comes with the finger.
+            .draggable(
+                orientation = androidx.compose.foundation.gestures.Orientation.Vertical,
+                state = androidx.compose.foundation.gestures.rememberDraggableState { dy -> sheet.dragBy(dy) },
+                onDragStarted = { sheet.dragStart() },
+                onDragStopped = { v -> sheet.dragEnd(v, with(density) { 600.dp.toPx() }) },
+            )
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() }, indication = null,
+                onClickLabel = stringResource(R.string.open_player),
+            ) { sheet.show() },
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(62.dp)
-                .padding(start = 9.dp, end = 12.dp)
-        ) {
-            androidx.compose.foundation.pager.HorizontalPager(
-                state = pager,
-                modifier = Modifier.weight(1f),
-            ) { page ->
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxSize()) {
+            androidx.compose.foundation.pager.HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
                 val s = when (page) { 0 -> np.prev; 2 -> np.next; else -> null }
                 // T4: during an ad break the page publishes no track, so the song before it
                 // would sit in the mini player; an explicit ad state is shown instead.
@@ -305,132 +279,81 @@ fun MiniPlayer(navController: NavHostController) {
                     animationSpec = androidx.compose.animation.core.tween(if (page == 1 && pager.currentPage == 1) 220 else 0),
                     label = "miniSong",
                 ) { m ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    GlideImage(
-                        transition = CrossFade,
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(com.music.spotui.ui.theme.AppShapes.Thumb),
-                        model = m.cover,
-                        contentScale = ContentScale.Crop,
-                        failure = placeholder(R.drawable.placeholder),
-                        loading = placeholder(R.drawable.placeholder),
-                        contentDescription = ""
-                    )
-                    val remote = SongPlayer.activeDevice.value
-                    Column(modifier = Modifier.padding(start = 12.dp, end = 8.dp)) {
-                        if (remote == null) {
-                            Text(text = if (adPlaying) stringResource(R.string.ad_playing) else (m.title), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.2).sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                            if (!adPlaying) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        GlideImage(
+                            transition = CrossFade,
+                            // The art stays whole: only its last few dp, to the right and down to the tabs, blend into the glass.
+                            modifier = Modifier.size(width = 66.dp, height = SongRow).fadingEnds(top = 0f, bottom = .15f).fadingSide(toRight = true, clear = .82f),
+                            model = m.cover,
+                            contentScale = ContentScale.Crop,
+                            failure = placeholder(R.drawable.placeholder),
+                            loading = placeholder(R.drawable.placeholder),
+                            contentDescription = "",
+                        )
+                        val remote = SongPlayer.activeDevice.value
+                        Column(modifier = Modifier.padding(start = 12.dp, end = 4.dp)) {
+                            Text(
+                                if (adPlaying && remote == null) stringResource(R.string.ad_playing) else m.title,
+                                color = ink, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal,
+                                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                            if (remote != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                                // Playing on another device: its name.
+                                Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = stringResource(R.string.playing_on), tint = ink, modifier = Modifier.size(14.dp))
+                                Text(remote.name, color = ink, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp))
+                            } else if (!adPlaying) Row(verticalAlignment = Alignment.CenterVertically) {
                                 // The artist yields the width: the output's name stays whole.
                                 Text(
-                                    text = m.singer, color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp,
+                                    m.singer, color = soft, fontSize = 14.sp, lineHeight = 17.sp,
                                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false),
                                 )
                                 // The extension the sound comes from, discreet, as the output's name.
                                 playingExtensionName()?.let { name ->
-                                    Text(
-                                        text = " · $name", color = Color.White.copy(alpha = 0.55f), fontSize = 11.sp,
-                                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                        modifier = Modifier.widthIn(max = 110.dp),
-                                    )
+                                    Text(" · $name", color = soft, fontSize = 12.sp, maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 110.dp))
                                 }
                                 if (routeLabel != null) {
                                     Icon(
-                                        imageVector = if (route.kind == AudioRoute.Kind.BLUETOOTH) Icons.Filled.BluetoothAudio else Icons.Filled.Headphones,
+                                        imageVector = route.look.icon,
                                         contentDescription = stringResource(R.string.playing_on),
-                                        tint = Color.White.copy(alpha = 0.55f),
-                                        modifier = Modifier.padding(start = 6.dp).size(12.dp),
+                                        tint = soft, modifier = Modifier.padding(start = 6.dp).size(13.dp),
                                     )
-                                    Text(
-                                        text = routeLabel, color = Color.White.copy(alpha = 0.55f), fontSize = 11.sp,
-                                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(start = 3.dp).widthIn(max = 110.dp),
-                                    )
+                                    Text(routeLabel, color = soft, fontSize = 12.sp, maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 3.dp).widthIn(max = 110.dp))
                                 }
                             }
-                        } else {
-                            // Playing on another device: "Title • Artist", then the device in green.
-                            Text(
-                                text = androidx.compose.ui.text.buildAnnotatedString {
-                                    pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = Color.White))
-                                    append(m.title)
-                                    pop()
-                                    pushStyle(androidx.compose.ui.text.SpanStyle(color = Color.White.copy(alpha = 0.7f)))
-                                    append(" • " + (m.singer))
-                                    pop()
-                                },
-                                fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, softWrap = false,
-                                // Scrolls once per track then rests: an endless marquee in the always-visible
-                                // mini player made the whole app redraw at 120 Hz without pause.
-                                modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 2_000),
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = com.music.spotui.ui.theme.AppAccent, modifier = Modifier.size(14.dp))
-                                Text(remote.name, color = com.music.spotui.ui.theme.AppAccent, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp))
-                            }
                         }
                     }
                 }
-                }
             }
-            Icon(
-                painter = painterResource(id = if (SongPlayer.activeDevice.value != null) R.drawable.ic_devices else R.drawable.ic_devices),
-                tint = if (SongPlayer.activeDevice.value != null) com.music.spotui.ui.theme.AppAccent else Color.White.copy(alpha = 0.8f),
-                modifier = Modifier.pressable(0.96f) { showDevices = true }
-                    .size(22.dp)
-                    ,
-                contentDescription = stringResource(R.string.mr_user_route_category_name),
-            )
-            Spacer(modifier = Modifier.width(20.dp))
-            if (SongPlayer.canLike) com.music.spotui.ui.screens.AddButton(song = { com.music.spotui.ui.screens.nowPlayingSong(vm) }, liked = liked, size = 24.dp) { vm.updateLikeState(true) }
-            Spacer(modifier = Modifier.width(20.dp))
-            // A solid white circle, so the main action stands out from the secondary icons.
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(38.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White),
-            ) {
-            com.music.spotui.ui.components.PlayPauseIcon(
+            PlayPauseIcon(
                 playing = songPlayingState,
                 contentDescription = if (songPlayingState) stringResource(R.string.content_description_pause_button) else stringResource(R.string.content_description_play_button),
-                tint = Color.Black,
-                modifier = Modifier.pressable(0.96f) {
-                        if (songPlayingState) {
-                            SongPlayer.pause()
-                            vm.updateSongState(songCoverUri, songTitle, songSinger, false, songId, vm.currentSongIndex.value, vm.currentSongAlbum.value)
-                        } else {
-                            SongPlayer.play()
-                            vm.updateSongState(songCoverUri, songTitle, songSinger, true, songId, vm.currentSongIndex.value, vm.currentSongAlbum.value)
-                        }
+                tint = ink,
+                modifier = Modifier
+                    .pressable(0.9f) {
+                        if (songPlayingState) SongPlayer.pause() else SongPlayer.play()
+                        vm.updateSongState(songCoverUri, songTitle, songSinger, !songPlayingState, songId, vm.currentSongIndex.value, vm.currentSongAlbum.value)
                     }
-                    // The whole circle is the tap target; the glyph sits inside it.
-                    .size(38.dp)
-                    .padding(8.dp)
-                    
+                    // The whole square is the tap target; the glyph sits inside it.
+                    .size(SongRow)
+                    .padding(16.dp),
             )
-            }
         }
-        // Thin progress line at the bottom of the card.
-        // Drawn every frame from the engine clock: smooth at the display refresh rate.
-        androidx.compose.foundation.Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .height(2.dp)
-                .clip(RoundedCornerShape(1.dp))
-                // Its own layer: a tick re-records these two rectangles, not the whole card.
-                .graphicsLayer()
-        ) {
+        // The song's progress: a hairline along the top, drawn from the engine clock in a layer of
+        // its own (a tick re-records two rectangles, not the row).
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(SeamLine).graphicsLayer()) {
             frame.value
-            val dur = SongPlayer.getDuration().toFloat()
-            val p = if (dur > 0f) (SongPlayer.getCurrentPosition() / dur).coerceIn(0f, 1f) else 0f
-            drawRect(Color.White.copy(alpha = 0.25f))
-            drawRect(Color.White, size = size.copy(width = size.width * p))
+            drawRect(colors.ink, alpha = com.music.spotui.ui.theme.GLASS_TRACK)
+            drawRect(line, size = size.copy(width = size.width * playedFraction()))
         }
     }
 }
 
+/** Height of the bar's song row. */
+private val SongRow = 54.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -467,7 +390,7 @@ fun Snackbar(showMessage : String) {
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(AppText),
         contentAlignment = Alignment.Center
     ){

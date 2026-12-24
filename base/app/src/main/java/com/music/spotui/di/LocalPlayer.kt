@@ -34,13 +34,10 @@ object LocalPlayer {
     private var playingQueued: LocalTrack? = null
     /** Where the queue comes from (Local Files, Downloaded…). */
     private var listName: String = ""
-    /** The songs of the song radio added after the list (see continueIfLast), and its name. */
-    private val radioSongs: MutableSet<LocalTrack> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
-    private var radioName: String = ""
-    /** Where the song playing comes from, shown in the player: the list, or the song radio that goes on after it. */
-    val contextName: String get() = if (current()?.let { it in radioSongs } == true) radioName else listName
-    /** The Spotify list the queue was taken from ("" for Local Files and the Downloaded list, and in its song radio). */
-    val contextUri: String get() = if (current()?.let { it in radioSongs } == true) "" else listUri
+    /** Where the song playing comes from, shown in the player. */
+    val contextName: String get() = listName
+    /** The Spotify list the queue was taken from ("" for Local Files and the Downloaded list). */
+    val contextUri: String get() = listUri
     private var listUri: String = ""
     private var exo: ExoPlayer? = null
     private val errors = StreamErrors()
@@ -80,7 +77,6 @@ object LocalPlayer {
                 // Each change of what the player does, one line each, so a song that never starts says why.
                 override fun onPlaybackStateChanged(state: Int) {
                     log("state ${stateName(state)} at ${p.currentPosition} ms, item ${p.currentMediaItemIndex + 1}/${p.mediaItemCount}")
-                    if (state == Player.STATE_ENDED) atEnd(p)
                 }
                 override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                     log("playWhenReady $playWhenReady (${PLAY_WHEN_READY_REASONS.getOrElse(reason - 1) { "reason $reason" }})")
@@ -97,11 +93,10 @@ object LocalPlayer {
 
                 // The next song an extension streams is asked for as soon as this one starts: it then
                 // starts at once instead of waiting for the extension when this one ends.
-                // The last one starting asks what goes on after it (see continueIfLast).
                 override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
                     // Anything but the transition the fade itself makes (a skip, a tap in the queue) ends the fade.
                     if (!startingFade) endFade()
-                    prefetchNext(p); continueIfLast(p)
+                    prefetchNext(p)
                 }
 
                 // A song whose audio an extension did not give or that would not play (audio-source
@@ -194,15 +189,13 @@ object LocalPlayer {
     private const val HEAD_KEEP_MS = 10 * 60_000L
 
     /**
-     * [startMs]: where the song at [index] starts (a resume). [continues]: the extensions play the
-     * queue, it goes on after its last song as Spotify's does (see continueIfLast).
+     * [startMs]: where the song at [index] starts (a resume). The queue stops after its last song.
      */
-    fun play(list: List<LocalTrack>, index: Int, shuffle: Boolean = false, context: String? = null, contextUri: String = "", startMs: Long = 0L, continues: Boolean = false) {
+    fun play(list: List<LocalTrack>, index: Int, shuffle: Boolean = false, context: String? = null, contextUri: String = "", startMs: Long = 0L) {
         if (list.isEmpty()) return
         SongPlayer.pauseEngineForLocal()
-        forgetRadio(); this.continues = continues
         tracks.clear(); tracks.addAll(list); unshuffled = null
-        queued.clear(); playingQueued = null; radioSongs.clear()
+        queued.clear(); playingQueued = null
         listName = context ?: Graph.app.getString(app.myspoti.engine.R.string.local_files_title)
         listUri = contextUri
         active.value = true
@@ -213,7 +206,6 @@ object LocalPlayer {
         p.prepare()
         if (shuffle) setShuffle(true)
         p.play()
-        continueIfLast(p)
     }
 
     /** Back to Spotify: stop and forget the local queue. */
@@ -223,10 +215,9 @@ object LocalPlayer {
         active.value = false
         // A page left muted by an extension's mirror must not stay silent once Spotify plays again.
         SongPlayer.unmuteMirror()
-        forgetRadio(); continues = false
         exo?.let { it.stop(); it.clearMediaItems() }
         tracks.clear(); unshuffled = null
-        queued.clear(); playingQueued = null; radioSongs.clear()
+        queued.clear(); playingQueued = null
         SongPlayer.restoreEngineQueue()
     }
 
@@ -325,7 +316,6 @@ object LocalPlayer {
         endFade()
         exo?.let {
             if (it.hasNextMediaItem()) { com.music.spotui.extensions.Extensions.skipAsked("forward"); it.seekToNextMediaItem() }
-            else if (atEnd(it)) com.music.spotui.extensions.Extensions.skipAsked("forward")
         }
     }
     fun previous() {
@@ -344,7 +334,7 @@ object LocalPlayer {
     /** The Spotify ids of the songs before and after the current one ("" when none or no id). */
     fun neighbourIds(): Pair<String, String> {
         val i = exo?.currentMediaItemIndex ?: return "" to ""
-        return spotifyId(tracks.getOrNull(i - 1)) to spotifyId(tracks.getOrNull(i + 1))
+        return tracks.getOrNull(i - 1)?.let(::spotifyIdOf).orEmpty() to tracks.getOrNull(i + 1)?.let(::spotifyIdOf).orEmpty()
     }
 
     fun seekTo(ms: Long) {
@@ -478,76 +468,6 @@ object LocalPlayer {
             }
         } finally { arranging = false }
         publish()
-    }
-
-    // ── After the last song ──
-    /** The extensions play the queue: it goes on after its last song (files of the device never do). */
-    private var continues = false
-    /** The song whose song radio was asked, once per last song. */
-    private var radioOf: String? = null
-    private var radio: kotlinx.coroutines.Job? = null
-    /** Its song radio gave nothing: Spotify goes on after it. */
-    private var radioEmpty = false
-    /** The song ended (or Next) while its song radio was asked: the radio plays as soon as it comes. */
-    private var moveOnWhenReady = false
-
-    private fun forgetRadio() { radio?.cancel(); radio = null; radioOf = null; radioEmpty = false; moveOnWhenReady = false }
-
-    /** The Spotify id of a song an extension streams or of a downloaded one, "" for a file of the device. */
-    private fun spotifyId(t: LocalTrack?): String = t?.let(::spotifyIdOf).orEmpty()
-
-    /**
-     * The last song of a queue the extensions play started: its song radio (what Spotify's autoplay
-     * goes on with) is asked now, in the background, and added after it, each song asked to the
-     * extensions when it plays as any other, so the queue goes on as Spotify's would.
-     */
-    private fun continueIfLast(p: ExoPlayer) {
-        if (p.mediaItemCount == 0 || p.currentMediaItemIndex != p.mediaItemCount - 1) return
-        val id = spotifyId(current())
-        if (id == radioOf || !com.music.spotui.extensions.AudioRoute.continues(continues, id,
-                repeatAll = p.repeatMode == Player.REPEAT_MODE_ALL, autoplay = com.music.spotui.data.preferences.AutoplayPref.on)) return
-        forgetRadio(); radioOf = id
-        radio = prefetch.launch {
-            val songs = runCatching { Graph.api.getRecommendations(listOf(id)) }.getOrDefault(emptyList())
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { radioCame(p, id, songs) }
-        }
-    }
-
-    private fun radioCame(p: ExoPlayer, id: String, songs: List<com.music.spotui.data.entity.SongsModel>) {
-        if (!active.value || radioOf != id) return
-        val more = com.music.spotui.extensions.AudioRoute.continuation(songs, tracks.map(::spotifyId))
-        if (more.isEmpty()) {
-            radioEmpty = true
-            if (moveOnWhenReady) spotifyContinues()
-            return
-        }
-        val added = more.map(com.music.spotui.extensions.ExtensionAudio::localTrack).let { if (shuffled) it.shuffled() else it }
-        val from = tracks.size
-        // Named after the song it goes on from, as Spotify's song radio is.
-        radioName = Graph.app.getString(app.myspoti.engine.R.string.song_radio_name, tracks.lastOrNull { spotifyId(it) == id }?.title ?: current()?.title.orEmpty())
-        radioSongs += added
-        tracks.addAll(added)
-        p.addMediaItems(added.map(::item))
-        log("queue ended, continuing with ${added.size} songs (song radio)")
-        if (moveOnWhenReady) { moveOnWhenReady = false; skipTo(from) } else prefetchNext(p)
-        publish()
-    }
-
-    /**
-     * No song after the current one (it ended, or Next): its song radio plays, now or when it
-     * comes, or Spotify goes on when it had none. False: the queue just ends (see AudioRoute.continues).
-     */
-    private fun atEnd(p: ExoPlayer): Boolean {
-        continueIfLast(p)
-        if (radioOf == null || radioOf != spotifyId(current())) return false
-        if (radioEmpty) spotifyContinues() else moveOnWhenReady = true
-        return true
-    }
-
-    private fun spotifyContinues() {
-        moveOnWhenReady = false
-        val t = current() ?: return
-        SongPlayer.continueOnSpotify(t, spotifyId(t))
     }
 
     private fun item(t: LocalTrack) = MediaItem.Builder().setUri(t.uri).setMediaId(t.id.toString())

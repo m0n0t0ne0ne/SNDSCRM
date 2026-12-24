@@ -109,7 +109,7 @@ fun PlayPauseIcon(
         label = "playPause",
     ) { isPlaying ->
         Icon(
-            painter = painterResource(if (isPlaying) R.drawable.ic_playing else R.drawable.play_svgrepo_com),
+            imageVector = if (isPlaying) SeamIcons.pause else SeamIcons.play,
             contentDescription = contentDescription,
             tint = tint,
             modifier = modifier,

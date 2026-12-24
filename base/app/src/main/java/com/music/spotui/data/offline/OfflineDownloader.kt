@@ -6,8 +6,8 @@ import androidx.compose.runtime.snapshots.SnapshotStateMap
 import com.music.spotui.data.entity.SongsModel
 import com.music.spotui.data.preferences.isDownloadsEnabled
 import com.music.spotui.di.Graph
-import com.music.spotui.video.InterruptibleHttp
-import com.music.spotui.video.YouTubeSource
+import com.music.spotui.data.AppHttp
+import com.music.spotui.data.InterruptibleHttp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -444,7 +444,7 @@ object OfflineDownloader {
     }
 
     private suspend fun httpGet(url: String, out: File) = runInterruptible {
-        InterruptibleHttp.read(YouTubeSource.http.newCall(okhttp3.Request.Builder().url(url).build())) { res ->
+        InterruptibleHttp.read(AppHttp.client.newCall(okhttp3.Request.Builder().url(url).build())) { res ->
             if (!res.isSuccessful) throw IOException("HTTP ${res.code}")
             val body = res.body ?: throw IOException("empty body")
             out.outputStream().use { body.byteStream().copyTo(it) }

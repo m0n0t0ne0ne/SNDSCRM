@@ -6,14 +6,10 @@ import com.music.spotui.ui.theme.AppMuted
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,17 +21,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -53,7 +42,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import app.myspoti.engine.R
 import kotlinx.coroutines.launch
-import com.music.spotui.ui.components.DownloadQualityPicker
+import com.music.spotui.ui.components.PageMargin
+import com.music.spotui.ui.components.SettingAction
+import com.music.spotui.ui.components.SettingChoice
+import com.music.spotui.ui.components.SettingHeading
+import com.music.spotui.ui.components.SettingSwitch
+import com.music.spotui.ui.components.SettingWords
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import com.music.spotui.ui.components.StreamingQualityPicker
 import com.music.spotui.ui.theme.AppBackground
 
@@ -66,73 +63,43 @@ fun SettingsScreen(navController: NavController) {
     val energy by app.myspoti.power.EnergySettings.state.collectAsStateWithLifecycle()
     val ctx = androidx.compose.ui.platform.LocalContext.current
     Column(Modifier.fillMaxSize().background(AppBackground).statusBarsPadding()) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 24.dp, top = 14.dp)) {
             IconButton(onClick = { navController.popBackStack() }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back), tint = AppText)
+                Icon(com.music.spotui.ui.components.SeamIcons.back, contentDescription = stringResource(R.string.accessibility_navigate_back), tint = AppText, modifier = Modifier.size(24.dp))
             }
-            Text(stringResource(R.string.settings_title), color = AppText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.settings_title), color = AppText, fontFamily = com.music.spotui.ui.theme.AppSansTitle, fontSize = 34.sp,
+                fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(start = 4.dp))
         }
-        // One tab per group, so the page is no longer one long list.
+        // One word per group, as the filters of the Library.
         var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
         val tabs = listOf(R.string.settings_section_playback, R.string.settings_tab_appearance, R.string.settings_tab_about)
-        androidx.compose.material3.ScrollableTabRow(
-            selectedTabIndex = tab, containerColor = Color.Transparent, contentColor = AppText, edgePadding = 12.dp,
-            indicator = { positions ->
-                androidx.compose.material3.TabRowDefaults.SecondaryIndicator(
-                    Modifier.tabIndicatorOffset(positions[tab]), color = com.music.spotui.ui.theme.AppAccent)
-            },
-            divider = { HorizontalDivider(color = tone(0xFF2A2A2A)) },
-        ) {
-            tabs.forEachIndexed { i, title ->
-                androidx.compose.material3.Tab(
-                    selected = tab == i, onClick = { tab = i },
-                    text = { Text(stringResource(title), fontSize = 14.sp, fontWeight = if (tab == i) FontWeight.Bold else FontWeight.Normal) },
-                    selectedContentColor = AppText, unselectedContentColor = AppMuted,
-                )
-            }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = PageMargin - 11.dp, vertical = 4.dp)) {
+            tabs.forEachIndexed { i, title -> com.music.spotui.ui.components.SeamChip(stringResource(title), tab == i) { tab = i } }
         }
+        // Each group from its own top.
+        androidx.compose.runtime.key(tab) {
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             if (tab == 0) {
-            Section(R.string.settings_section_playback)
             StreamingQualityPicker(title = R.string.quality_streaming_wifi_title)
             StreamingQualityPicker(cellular = true, title = R.string.quality_streaming_cell_title)
-            var canvasWifiOnly by remember { mutableStateOf(com.music.spotui.data.preferences.isCanvasWifiOnly(ctx)) }
-            OptionRow(
-                label = stringResource(R.string.canvas_wifi_only),
-                detail = stringResource(R.string.canvas_wifi_only_detail),
-                checked = canvasWifiOnly,
-                onChecked = { canvasWifiOnly = it; com.music.spotui.data.preferences.setCanvasWifiOnly(ctx, it) },
-            )
-            OptionRow(
-                label = stringResource(R.string.settings_autoplay_title),
-                detail = stringResource(R.string.settings_autoplay_detail),
-                checked = com.music.spotui.data.preferences.AutoplayPref.on,
-                onChecked = { com.music.spotui.data.preferences.AutoplayPref.set(ctx, it) },
-            )
-            OptionRow(
-                label = stringResource(R.string.myspoti_shuffle_title),
-                detail = stringResource(R.string.myspoti_shuffle_detail),
-                checked = com.music.spotui.data.preferences.AppShufflePref.on,
-                onChecked = { com.music.spotui.data.preferences.AppShufflePref.set(ctx, it) },
-            )
             var keepPlaying by remember { mutableStateOf(app.myspoti.host.android.PlaybackService.keepsPlayingOnClose(ctx)) }
-            OptionRow(
-                label = stringResource(R.string.settings_keep_playing_title),
+            SettingSwitch(
+                title = stringResource(R.string.settings_keep_playing_title),
                 detail = stringResource(R.string.settings_keep_playing_detail),
                 checked = keepPlaying,
                 onChecked = { keepPlaying = it; app.myspoti.host.android.PlaybackService.setKeepsPlayingOnClose(ctx, it) },
             )
             var headsetSkip by remember { mutableStateOf(app.myspoti.host.android.PlaybackService.skipsOnEpisodes(ctx)) }
-            OptionRow(
-                label = stringResource(R.string.settings_headset_skip_title),
+            SettingSwitch(
+                title = stringResource(R.string.settings_headset_skip_title),
                 detail = stringResource(R.string.settings_headset_skip_detail),
                 checked = headsetSkip,
                 onChecked = { headsetSkip = it; app.myspoti.host.android.PlaybackService.setSkipsOnEpisodes(ctx, it) },
             )
             // Lyrics: word by word (karaoke) first, or line by line with Spotify's first.
             var wordSync by remember { mutableStateOf(com.music.spotui.data.preferences.isLyricsWordSync(ctx)) }
-            OptionRow(
-                label = stringResource(R.string.lyrics_word_sync_title),
+            SettingSwitch(
+                title = stringResource(R.string.lyrics_word_sync_title),
                 detail = stringResource(if (wordSync) R.string.lyrics_word_sync_on else R.string.lyrics_word_sync_off),
                 checked = wordSync,
                 onChecked = {
@@ -144,23 +111,21 @@ fun SettingsScreen(navController: NavController) {
             )
             // Songs an extension streams, played by Spotify too (unheard): counted there, seen by Connect.
             if (com.music.spotui.extensions.Extensions.sources(app.myspoti.extensions.Action.AUDIO_SOURCE).isNotEmpty())
-                OptionRow(
-                    label = stringResource(R.string.settings_connect_mirror_title),
+                SettingSwitch(
+                    title = stringResource(R.string.settings_connect_mirror_title),
                     detail = stringResource(R.string.settings_connect_mirror_detail),
                     checked = com.music.spotui.data.preferences.ConnectMirrorPref.on,
                     onChecked = { com.music.spotui.data.preferences.ConnectMirrorPref.set(ctx, it) },
                 )
-            Divider()
-
-            Section(R.string.settings_section_data)
-            OptionRow(
-                label = stringResource(R.string.energy_saver_title),
+            SettingHeading(stringResource(R.string.settings_section_data))
+            SettingSwitch(
+                title = stringResource(R.string.energy_saver_title),
                 detail = stringResource(R.string.energy_saver_summary),
                 checked = energy.manualSaver,
                 onChecked = app.myspoti.power.EnergySettings::setSaver,
             )
-            OptionRow(
-                label = stringResource(R.string.data_saver_title),
+            SettingSwitch(
+                title = stringResource(R.string.data_saver_title),
                 detail = stringResource(R.string.data_saver_summary),
                 checked = com.music.spotui.data.DataSaver.enabled,
                 onChecked = com.music.spotui.data.DataSaver::set,
@@ -170,8 +135,8 @@ fun SettingsScreen(navController: NavController) {
             androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                 exempt = app.myspoti.power.BatteryExemption.isExempt(ctx)
             }
-            OptionRow(
-                label = stringResource(R.string.background_playback_title),
+            SettingSwitch(
+                title = stringResource(R.string.background_playback_title),
                 detail = stringResource(if (exempt) R.string.background_playback_on else R.string.background_playback_off),
                 checked = exempt,
                 onChecked = {
@@ -181,29 +146,14 @@ fun SettingsScreen(navController: NavController) {
             )
             }
             if (tab == 1) {
-
-            Section(R.string.settings_section_display)
-            OptionRow(
-                label = stringResource(R.string.settings_amoled_theme),
+            SettingSwitch(
+                title = stringResource(R.string.settings_amoled_theme),
                 detail = stringResource(R.string.settings_amoled_theme_subtitle),
                 checked = energy.blackPreference,
                 onChecked = app.myspoti.power.EnergySettings::setBlackBackground,
             )
-            OptionRow(
-                label = stringResource(R.string.settings_item_canvas_title),
-                detail = stringResource(if (energy.policy.saverEnabled) R.string.energy_saver_summary else R.string.video_settings_canvas_subtitle),
-                checked = energy.canvasEnabled && !energy.policy.saverEnabled,
-                enabled = !energy.policy.saverEnabled,
-                onChecked = app.myspoti.power.EnergySettings::setCanvasEnabled,
-            )
-            OptionRow(
-                label = stringResource(R.string.settings_music_video_title),
-                detail = stringResource(R.string.settings_music_video_detail),
-                checked = com.music.spotui.data.preferences.MusicVideoPref.on,
-                onChecked = { com.music.spotui.data.preferences.MusicVideoPref.set(ctx, it) },
-            )
-            OptionRow(
-                label = stringResource(R.string.settings_solid_nav_title),
+            SettingSwitch(
+                title = stringResource(R.string.settings_solid_nav_title),
                 detail = stringResource(R.string.settings_solid_nav_detail),
                 checked = com.music.spotui.data.preferences.SolidNavBar.on,
                 onChecked = { com.music.spotui.data.preferences.SolidNavBar.set(ctx, it) },
@@ -213,59 +163,57 @@ fun SettingsScreen(navController: NavController) {
             LanguageRow()
             }
             if (tab == 2) {
-            Section(R.string.settings_section_app)
             AboutRow()
             // The hidden Web Player stuck or crashed: rebuild it without leaving the app.
-            Column(
-                Modifier.fillMaxWidth().clickable {
-                    app.myspoti.host.android.MyspotiRuntime.host.reload()
-                    // Reported: nothing said the restart happened.
-                    android.widget.Toast.makeText(ctx, ctx.getString(R.string.restart_player_done), android.widget.Toast.LENGTH_SHORT).show()
-                }
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-            ) {
-                Text(stringResource(R.string.restart_player_title), color = AppText, fontSize = 16.sp)
-                Text(stringResource(R.string.restart_player_detail), color = AppMuted, fontSize = 12.sp)
+            SettingAction(stringResource(R.string.restart_player_title), stringResource(R.string.restart_player_detail)) {
+                app.myspoti.host.android.MyspotiRuntime.host.reload()
+                // Reported: nothing said the restart happened.
+                android.widget.Toast.makeText(ctx, ctx.getString(R.string.restart_player_done), android.widget.Toast.LENGTH_SHORT).show()
             }
             // The report a tester hands us. The engine's log is otherwise reachable only through
             // adb logcat, which the person reporting the bug cannot run: the label is a literal
             // rather than a string resource so this change stays out of the shared string files.
-            Column(
-                Modifier.fillMaxWidth().clickable {
-                    val file = runCatching { app.myspoti.host.android.Logbook.export(ctx) }.getOrNull()
-                    if (file != null) shareDiagnosticReport(ctx, file)
-                    else android.widget.Toast.makeText(ctx, ctx.getString(R.string.diagnostic_export_failed), android.widget.Toast.LENGTH_SHORT).show()
-                }.padding(horizontal = 20.dp, vertical = 10.dp),
-            ) {
-                Text(stringResource(R.string.diagnostic_export_title), color = AppText, fontSize = 16.sp)
-                Text(stringResource(R.string.diagnostic_export_detail), color = AppMuted, fontSize = 12.sp)
+            SettingAction(stringResource(R.string.diagnostic_export_title), stringResource(R.string.diagnostic_export_detail)) {
+                val file = runCatching { app.myspoti.host.android.Logbook.export(ctx) }.getOrNull()
+                if (file != null) shareDiagnosticReport(ctx, file)
+                else android.widget.Toast.makeText(ctx, ctx.getString(R.string.diagnostic_export_failed), android.widget.Toast.LENGTH_SHORT).show()
             }
             }
             // Clear of the mini player and the navigation bar, as every other page (96 dp left the
             // last rows, "Restart the player" among them, under the mini player).
             Spacer(Modifier.height(com.music.spotui.ui.components.bottomBarsSpace()))
         }
+        }
     }
 }
-
-@Composable
-private fun Section(title: Int) {
-    Text(stringResource(title).uppercase(), color = com.music.spotui.ui.theme.AppAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-        letterSpacing = 1.sp, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp))
-}
-
-@Composable
-private fun Divider() = HorizontalDivider(color = tone(0xFF2A2A2A), modifier = Modifier.padding(top = 8.dp))
 
 /** The accent colour of one look, for everyone (the same palette the supporter sheet uses). */
 @Composable
 private fun AccentRow(look: com.music.spotui.data.preferences.Look) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
-        Text(stringResource(R.string.supporter_accent), color = AppText, fontSize = 16.sp)
-        Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = PageMargin, vertical = 11.dp)) {
+        SettingWords(stringResource(R.string.supporter_accent), null)
+        val ring = AppText
+        @Composable fun dot(color: Color, picked: Boolean) = androidx.compose.foundation.Canvas(Modifier.size(28.dp)) {
+            drawCircle(color, radius = (if (picked) 9 else 12).dp.toPx())
+            if (picked) drawCircle(ring, radius = 13.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).selectableGroup()) {
+            // The playing cover's own colour, brightened: changes with the music.
+            val fromCover = com.music.spotui.ui.theme.Seam.accentFromCover
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+                    .selectable(fromCover, role = Role.RadioButton) { com.music.spotui.ui.theme.Seam.setAccentFromCover(ctx, true) }
+                    .heightIn(min = 48.dp),
+            ) {
+                dot(com.music.spotui.ui.theme.Seam.accent, fromCover)
+                Text(stringResource(R.string.accent_from_cover), color = if (fromCover) AppText else AppMuted, fontSize = 16.sp, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    fontWeight = if (fromCover) FontWeight.ExtraBold else FontWeight.Normal, modifier = Modifier.padding(start = 8.dp, end = 4.dp))
+            }
             for (a in com.music.spotui.data.api.SupportReminder.Accent.entries) {
-                val selected = com.music.spotui.data.api.SupportReminder.accentOf(look) == a
+                val picked = !fromCover && com.music.spotui.data.api.SupportReminder.accentOf(look) == a
                 val name = stringResource(when (a) {
                     com.music.spotui.data.api.SupportReminder.Accent.GREEN -> R.string.color_green
                     com.music.spotui.data.api.SupportReminder.Accent.BLUE -> R.string.color_blue
@@ -274,12 +222,14 @@ private fun AccentRow(look: com.music.spotui.data.preferences.Look) {
                     com.music.spotui.data.api.SupportReminder.Accent.ORANGE -> R.string.color_orange
                 })
                 Box(
-                    Modifier.size(40.dp)
-                        .semantics { contentDescription = name; role = Role.RadioButton }
-                        .clip(CircleShape).background(a.color)
-                        .then(if (selected) Modifier.border(3.dp, AppText, CircleShape) else Modifier)
-                        .clickable { com.music.spotui.data.api.SupportReminder.setAccent(ctx, look, a) },
-                )
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(width = 40.dp, height = 48.dp)
+                        .semantics { contentDescription = name }
+                        .selectable(picked, role = Role.RadioButton) {
+                            com.music.spotui.data.api.SupportReminder.setAccent(ctx, look, a)
+                            com.music.spotui.ui.theme.Seam.setAccentFromCover(ctx, false)
+                        },
+                ) { dot(a.color, picked) }
             }
         }
     }
@@ -290,25 +240,16 @@ private fun AccentRow(look: com.music.spotui.data.preferences.Look) {
 private fun OrientationRow() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val pref = com.music.spotui.data.preferences.OrientationPref
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
-        Text(stringResource(R.string.settings_rotation_title), color = AppText, fontSize = 16.sp)
-        Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
-            for ((value, label) in listOf(
-                pref.PORTRAIT to R.string.settings_rotation_portrait,
-                pref.AUTO to R.string.settings_rotation_auto,
-                pref.LANDSCAPE to R.string.settings_rotation_landscape,
-            )) {
-                val selected = pref.mode == value
-                Text(
-                    stringResource(label),
-                    color = if (selected) Color.Black else AppText, fontSize = 14.sp,
-                    modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
-                        .background(if (selected) com.music.spotui.ui.theme.AppAccent else tone(0xFF2A2A2A))
-                        .clickable { pref.set(ctx, value) }
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-            }
-        }
+    Column(Modifier.fillMaxWidth().padding(top = 11.dp)) {
+        SettingWords(stringResource(R.string.settings_rotation_title), null, Modifier.padding(horizontal = PageMargin))
+        SettingChoice(
+            listOf(
+                pref.PORTRAIT to stringResource(R.string.settings_rotation_portrait),
+                pref.AUTO to stringResource(R.string.settings_rotation_auto),
+                pref.LANDSCAPE to stringResource(R.string.settings_rotation_landscape),
+            ),
+            pref.mode,
+        ) { pref.set(ctx, it) }
     }
 }
 
@@ -321,22 +262,15 @@ private fun LanguageRow() {
     var picking by remember { androidx.compose.runtime.mutableStateOf(false) }
     val auto = stringResource(R.string.language_auto)
     fun label(tag: String) = if (tag == com.music.spotui.data.AppLanguage.SYSTEM) auto else com.music.spotui.data.AppLanguage.nativeName(tag)
-    androidx.compose.foundation.layout.Column(
-        Modifier.fillMaxWidth().clickable { picking = true }.padding(horizontal = 20.dp, vertical = 10.dp),
-    ) {
-        Text(stringResource(R.string.settings_item_app_language_title), color = AppText, fontSize = 16.sp)
-        Text(label(current), color = AppMuted, fontSize = 12.sp)
-    }
-    if (picking) androidx.compose.material3.ModalBottomSheet(
+    SettingAction(stringResource(R.string.settings_item_app_language_title), label(current)) { picking = true }
+    if (picking) com.music.spotui.ui.components.LookSheet(
         onDismissRequest = { picking = false },
-        containerColor = tone(0xFF282828),
     ) {
         androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
             item {
-                Text(stringResource(R.string.settings_item_app_language_title), color = AppText, fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-                Text(stringResource(R.string.language_partial_note), color = AppMuted, fontSize = 12.sp,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp))
+                SettingHeading(stringResource(R.string.settings_item_app_language_title))
+                Text(stringResource(R.string.language_partial_note), color = com.music.spotui.ui.theme.AppSoft, fontSize = 14.sp, lineHeight = 18.sp,
+                    modifier = Modifier.padding(start = PageMargin, end = PageMargin, bottom = 8.dp))
             }
             items(com.music.spotui.data.AppLanguage.AVAILABLE.size) { i ->
                 val tag = com.music.spotui.data.AppLanguage.AVAILABLE[i]
@@ -351,14 +285,14 @@ private fun LanguageRow() {
                             generateSequence(ctx) { (it as? android.content.ContextWrapper)?.baseContext }
                                 .filterIsInstance<android.app.Activity>().firstOrNull()?.recreate()
                         }
-                    }.padding(horizontal = 20.dp, vertical = 8.dp),
+                    }.padding(horizontal = PageMargin, vertical = 8.dp),
                 ) {
                     androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                        Text(label(tag), color = if (selected) com.music.spotui.ui.theme.AppAccent else AppText, fontSize = 16.sp)
+                        Text(label(tag), color = if (selected) com.music.spotui.ui.theme.AppAccent else AppText, fontSize = 17.sp)
                         if (tag == com.music.spotui.data.AppLanguage.SYSTEM)
-                            Text(stringResource(R.string.language_auto_detail), color = AppMuted, fontSize = 12.sp)
+                            Text(stringResource(R.string.language_auto_detail), color = com.music.spotui.ui.theme.AppSoft, fontSize = 14.sp, lineHeight = 18.sp)
                     }
-                    if (selected) androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Check, null, tint = com.music.spotui.ui.theme.AppAccent)
+                    if (selected) Icon(com.music.spotui.ui.components.SeamIcons.check, null, tint = com.music.spotui.ui.theme.AppAccent)
                 }
             }
         }
@@ -398,29 +332,15 @@ private fun RemoveDownloadsRow() {
 
 
 
-@Composable
-private fun OptionRow(label: String, detail: String, checked: Boolean,
-    enabled: Boolean = true, onChecked: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)
-            .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChecked)
-            .padding(horizontal = 20.dp, vertical = 10.dp)) {
-        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-            Text(label, color = AppText, fontSize = 16.sp)
-            Text(detail, color = AppMuted, fontSize = 12.sp)
-        }
-        androidx.compose.material3.Switch(checked = checked, enabled = enabled, onCheckedChange = null)
-    }
-}
-
-/** The installed version. */
+/** The app, its version, and whose work it is built on. */
 @Composable
 private fun AboutRow() {
-    Text(
-        stringResource(R.string.settings_about_version, app.myspoti.engine.BuildConfig.VERSION_NAME),
-        color = AppText,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-    )
+    Column(Modifier.fillMaxWidth().padding(start = PageMargin, end = PageMargin, top = 14.dp, bottom = 12.dp)) {
+        Text("SoundScream", color = AppText, fontFamily = com.music.spotui.ui.theme.AppSansTitle, fontSize = 29.sp, lineHeight = 34.sp)
+        Text(stringResource(R.string.settings_about_version, app.myspoti.engine.BuildConfig.VERSION_NAME), color = AppText, fontSize = 16.sp,
+            modifier = Modifier.padding(top = 4.dp))
+        Text(stringResource(R.string.about_free), color = AppMuted, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 10.dp))
+    }
 }
 
 /**

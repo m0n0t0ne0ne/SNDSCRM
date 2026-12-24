@@ -36,10 +36,6 @@ import java.util.concurrent.ConcurrentHashMap
 object SongPlayer {
     private const val SPOTIFY_TRACK_PREFIX = "spotify:track:"
     private const val PENDING_MS = 6000L
-    /** A song left this close to its end ended by itself (not a skip): see the autoplay check. */
-    private const val AUTOPLAY_END_MARGIN_MS = 4_000L
-    /** How long a song stopped by autoplay off is kept paused against the page starting it again. */
-    private const val STOP_HOLD_MS = 4_000L
     /** The longest a song is shown loading while the extensions are asked (they answer sooner). */
     private const val ROUTE_HOLD_MS = 40_000L
     /** The end-of-track timer pauses this close to the end (before the next item starts). */
@@ -276,17 +272,6 @@ object SongPlayer {
         scope.launch { MyspotiRuntime.spotify.player.stalled.collect { on -> onSoundStalled(on) } }
         // Ads on a Connect device the music was sent to are muted there (#153).
         com.music.spotui.connect.RemoteAdMute.start()
-        // Smart shuffle plays a mixed order as the list and leaves Spotify's own shuffle off, so
-        // turning it off sends no shuffle command at all (the button finds shuffle already off):
-        // the list's own order comes back here.
-        scope.launch {
-            var was = com.music.spotui.ui.screens.SmartShuffle.on.value
-            androidx.compose.runtime.snapshotFlow { com.music.spotui.ui.screens.SmartShuffle.on.value }.collect { now ->
-                val ended = was.takeIf { now == null }
-                was = now
-                if (ended != null) endSmartShuffle(ended)
-            }
-        }
         scope.launch { api.library.changes.collect { refreshCurrentLiked() } }
         // T4: the player keeps the ad out of [api.player.state] on purpose (the last song stays
         // there, buffering); its own flag is collected here so the UI can say an ad is on. Only an
@@ -487,7 +472,6 @@ object SongPlayer {
         // The Connect device picked was the account's that leaves: the next one starts on this phone.
         chosenRemote = null
         _activeDevice.value = null; _sleepEndsAt.value = null; sleepFade?.cancel(); main.removeCallbacks(sleepFadeRunnable); sleepTrackId = null; spotifyFallbackId = null
-        _video.value = VideoState(); videoFullscreen.value = false
         boundState?.let { state ->
             state.updateQueue(emptyList())
             state.updateSongState("", "", "", false, 0, 0, "")
@@ -533,7 +517,6 @@ object SongPlayer {
         val s = api.player.state.value ?: return
         bufferingState.value = waiting(s)
         pushNotification(null, boundState?.likeState?.value ?: false)
-        com.music.spotui.video.MusicVideoController.onAudioBuffering(isBuffering, currentTrackId)
     }
 
     /** An ad break starts or ends: the notification, the widget and the screens follow (T4). */
@@ -573,8 +556,6 @@ object SongPlayer {
             playing = isPlaying() && !ad)
     }
 
-    /** The autoplay item already paused on, so it is paused once, not on every state. */
-    private var autoplayHandledUri = ""
 
     private fun applyState(s: PlayerState?) {
         if (s == null) return
@@ -632,32 +613,6 @@ object SongPlayer {
                 setRepeatMode(LocalRepeat.OFF)
             }
         }
-        // Autoplay off: stop once, when the player moves on to a track it picked itself.
-        // Tracks only: this is the music setting (similar songs). An episode the page rolls on
-        // to after the previous one belongs to the show, not to that recommendation autoplay —
-        // pausing it there is how a podcast "stopped by itself" (B11).
-        // A song played on its own (its context is that song) goes on with Spotify's picks without
-        // marking them "autoplay": the next song comes "in" the first one's context. Counted as
-        // autoplay only when the song ended by itself, so Next still skips (seen 25/11, SoundScream).
-        val ctx = s.contextUri.orEmpty()
-        val endedNaturally = lengthBefore > 0 && predicted >= lengthBefore - AUTOPLAY_END_MARGIN_MS
-        val pastSingleSong = trackChanged && endedNaturally && ctx.startsWith(SPOTIFY_TRACK_PREFIX) && uri != ctx
-        if (item != null && (item.provider == "autoplay" || pastSingleSong) && uri.startsWith(SPOTIFY_TRACK_PREFIX) &&
-            uri != autoplayHandledUri && !com.music.spotui.data.preferences.AutoplayPref.on) {
-            autoplayHandledUri = uri
-            app.myspoti.host.android.Logbook.log("autoplay off: paused at ${item.name} (${if (pastSingleSong) "after a song played alone" else "autoplay item"})")
-            if (!s.isPaused) pauseSilently()
-        }
-        // The song Spotify's own picks would follow (a song played alone, or the last one before its
-        // autoplay): with autoplay off it is stopped just before its end, on itself ([lastSongWatch]).
-        lastBeforeAutoplay = item != null && uri.startsWith(SPOTIFY_TRACK_PREFIX) && s.repeat == Repeat.OFF &&
-            (ctx == uri || s.next?.provider == "autoplay")
-        // Started again by the seek back to its start: paused once more, where it is (at its start).
-        if (!s.isPaused && uri == stoppedUri && SystemClock.elapsedRealtime() < stoppedUntil) {
-            stoppedUntil = 0L
-            app.myspoti.host.android.Logbook.log("autoplay off: the seek back started the song again, paused")
-            pauseSilently()
-        } else if (lastBeforeAutoplay && playing) { main.removeCallbacks(lastSongWatch); main.post(lastSongWatch) }
         currentContextUri = s.contextUri.orEmpty()
         if (item != null) { checkEndOfTrackTimer(id); currentTrackId = id }
         _nowPlaying.value = NowPlaying(
@@ -680,10 +635,8 @@ object SongPlayer {
         val state = boundState ?: return
         val holding = SystemClock.elapsedRealtime() < shuffleWantedUntil
         if (holding && s.shuffle == shuffleWanted) shuffleWantedUntil = 0L
-        // Myspoti's shuffle plays the list in its own order with Spotify's off: shown on.
         val trusted = !holding || s.shuffle == shuffleWanted
-        val dealt = AppShuffle.onPage(s.contextUri.orEmpty(), uri, s.shuffle, trusted)
-        if (trusted) state.shuffle.value = s.shuffle || dealt
+        if (trusted) state.shuffle.value = s.shuffle
         // The page reports a speed other than 1 only for episodes: music stays at 1.
         _speed.value = s.speed.takeIf { it > 0.0 } ?: 1.0
         // A song from an extension keeps its own repeat: the muted Spotify copy that counts it
@@ -727,31 +680,11 @@ object SongPlayer {
                 if (_nowPlaying.value.uri == uri) backToExtensions(song, leftId, upcomingSongs(song)) { intendPlaying(); playing = true; transport { api.player.resume() } }
             }
         }
-        val mv = com.music.spotui.video.MusicVideoController
-        mv.onAudioBuffering(isBuffering, song.spotifyTrackId)
-        // Clips are shown by the Classic player only: under the Immersive look no clip is looked up.
-        val clipsShown = com.music.spotui.data.preferences.LookPref.look == com.music.spotui.data.preferences.Look.CLASSIC
-        // Clip lookup only where it can pay off: video wanted, or the player screen
-        // is up (toggle then is instant). Looking up every track by default cost
-        // searches and full-audio alignment downloads for users who never watch.
-        if (clipsShown && !isBuffering && playing && mv.inForeground && (mv.wantVideo || mv.hasPlayerScreen) && song.spotifyTrackId.isNotBlank())
-            com.music.spotui.video.MusicVideoController.prepare(song.spotifyTrackId, song.title, song.singer, durationMs)
         val lookups = app.myspoti.power.EnergySettings.state.value.policy.allowBackgroundLookups
         // Lyrics are warmed in the background too (the next song's are there when it starts), but not on a metered network.
-        if (!isBuffering && playing && lookups && (mv.inForeground || !com.music.spotui.data.DataSaver.metered)) {
+        if (!isBuffering && playing && lookups && (AppVisible.now || !com.music.spotui.data.DataSaver.metered)) {
             com.music.spotui.data.api.LyricsApi.prefetch(lyricsTrack(song))
             _nowPlaying.value.next?.let { com.music.spotui.data.api.LyricsApi.prefetch(lyricsTrack(it)) }
-        }
-        if (!isBuffering && playing && mv.inForeground && lookups) {
-            // The next song's clip is looked up now, so its button is there when it starts. The
-            // controller itself stays off under the data saver; a Spotify limit holds it too, as
-            // it holds every other request. Only for someone who has the player open or wants
-            // the clip: a lookup downloads ~145 s of audio, too much data and battery to spend on
-            // every song for a user who never looks at the player.
-            if (clipsShown && (mv.wantVideo || mv.hasPlayerScreen) && !MyspotiRuntime.host.licenseLimited()) _nowPlaying.value.next?.takeIf { it.spotifyTrackId.isNotBlank() && it.durationMs > 0 }?.let {
-                // Without the song's length the match could not be checked, so nothing is cached for it.
-                mv.prefetch(it.spotifyTrackId, it.title, it.singer, it.durationMs.toLong())
-            }
         }
     }
 
@@ -1115,13 +1048,7 @@ object SongPlayer {
         val trackId = episodeId ?: spotifyTrackIdForPlayback(song) ?: return
         val itemUri = if (episodeId != null) "spotify:episode:$episodeId" else SPOTIFY_TRACK_PREFIX + trackId
         val ctx = if (alone) null else contextUri ?: contextRegistry[song]
-        // What a smart shuffle ending brings back: the order of the last play that was not one.
-        if (ctx != null) {
-            val sent = order?.takeIf { ctx == contextUri }
-            playedOrder = ctx to sent
-            if (com.music.spotui.ui.screens.SmartShuffle.on.value != ctx) { plainOrder = ctx to AppShuffle.unshuffled(ctx, sent); smartPlayed = null }
-            else if (sent != null) smartPlayed = ctx
-        }
+        if (ctx != null) playedOrder = ctx to order?.takeIf { ctx == contextUri }
         markPending(if (episodeId != null) "" else trackId, itemUri)
         transport { isLatest ->
             playChecked(itemUri, isLatest) {
@@ -1199,23 +1126,6 @@ object SongPlayer {
             positionMs = positionMs.takeIf { it > 0 }, askExtensions = false)
         return true
     }
-
-    /**
-     * The local queue the extensions played ended with no song radio to go on with: Spotify goes
-     * on after its last song [t] ([trackId]) as after a song played alone (its autoplay), from the
-     * song's last second; the song it moves on to is asked to the extensions again (backToExtensions).
-     */
-    fun continueOnSpotify(t: com.music.spotui.data.local.LocalTrack, trackId: String) {
-        if (trackId.isBlank() || com.music.spotui.data.DataSaver.active) return
-        app.myspoti.host.android.Logbook.log("local: queue ended, Spotify continues")
-        spotifyFallbackId = trackId
-        val end = (t.durationMs.takeIf { it > 0 } ?: LocalPlayer.duration()) - END_LEAD_MS
-        playSong(buildSpotifyPlayQuery(trackId, t.title, t.artist), contextUri = SPOTIFY_TRACK_PREFIX + trackId,
-            positionMs = end.takeIf { it > 0 }, askExtensions = false)
-    }
-
-    /** How long before its end the last song is played by Spotify, so its autoplay goes on at once. */
-    private const val END_LEAD_MS = 1_000L
 
     /** The songs the extensions had nothing for this session: a resume of one goes straight to Spotify. */
     private val spotifyPlayed = java.util.Collections.synchronizedSet(HashSet<String>())
@@ -1337,23 +1247,18 @@ object SongPlayer {
         }
         pushNotification(song.copy(coverUri = cover), liked)
         if (changed) refreshCurrentLiked()
-        if (com.music.spotui.video.MusicVideoController.inForeground && app.myspoti.power.EnergySettings.state.value.policy.allowBackgroundLookups)
+        if (AppVisible.now && app.myspoti.power.EnergySettings.state.value.policy.allowBackgroundLookups)
             com.music.spotui.data.api.LyricsApi.prefetch(lyricsTrack(song))
     }
 
     /** [by]: who asked, for the diagnostic (the app's screens, the media session, an extension...). */
     fun play(by: String = "user") {
         app.myspoti.host.android.Logbook.log("play asked by $by")
-        stoppedUntil = 0L   // the user plays the stopped song again: no longer held
         if (by != BY_CALL) callPause.userActed()
         if (routing) return // the song asked for starts by itself
         if (LocalPlayer.active.value) { Haptics.click(); LocalPlayer.resume(); return }
         if (resumeRestoredLocal()) { Haptics.click(); return }
         if (resumeThroughExtensions()) { Haptics.click(); return }
-        // Smart shuffle was turned off while paused: the list's order comes back as it plays on.
-        plainOrderDue?.let { if (restorePlainOrder(it)) return }
-        // Myspoti's shuffle turned on or off while paused: the song goes on in the list's new order.
-        if (AppShuffle.resume()) { Haptics.click(); return }
         Haptics.click(); intendPlaying(); playing = true; positionAt = SystemClock.elapsedRealtime()
         // Loading until the page plays: the clock ran from the tap before, over silence when the
         // resume came late or never (reported on a slow network).
@@ -1597,7 +1502,7 @@ object SongPlayer {
         if (lastPageUri == t.uri || burstContext.isBlank()) return@Runnable
         Log.d(TAG, "skips landed on $lastPageUri, not ${t.name}: playing it (${queueTag()})")
         app.myspoti.host.android.Logbook.log("skips landed on another song than ${t.name}: it is played by name")
-        // In the order it was played in (a sorted list, a smart shuffle), and a song the user
+        // In the order it was played in (a sorted list), and a song the user
         // queued (or autoplay brought) is not in the list: asking for it there would restart the list.
         if (t.provider == "queue" || t.provider == "autoplay") return@Runnable
         val order = playedOrder?.takeIf { it.first == burstContext }?.second
@@ -1737,33 +1642,8 @@ object SongPlayer {
         }
     }
 
-    /** The list and the order of the last play that was not a smart shuffle's (null: the list's own). */
-    @Volatile private var plainOrder: Pair<String, List<String>?>? = null
-    /** The list a smart shuffle is playing as its own mixed order. */
-    @Volatile private var smartPlayed: String? = null
-    /** Smart shuffle ended on this list while paused: its order comes back at the next play. */
-    @Volatile private var plainOrderDue: String? = null
-
     /** The list and order of the last play, kept for the replays that name a song only. */
     @Volatile private var playedOrder: Pair<String, List<String>?>? = null
-
-    private fun endSmartShuffle(ctx: String) {
-        if (smartPlayed != ctx) return
-        smartPlayed = null
-        if (_nowPlaying.value.contextUri != ctx) return
-        if (playing) restorePlainOrder(ctx) else plainOrderDue = ctx
-    }
-
-    /** Plays the song now playing again in [ctx] as it was before the smart shuffle, where it is. */
-    private fun restorePlainOrder(ctx: String): Boolean {
-        plainOrderDue = null
-        val uri = _nowPlaying.value.uri
-        if (_nowPlaying.value.contextUri != ctx || uri.isBlank() || LocalPlayer.active.value) return false
-        val song = if (uri.startsWith("spotify:episode:")) "episode:" + uri.substringAfterLast(':') else uri
-        Log.d(TAG, "smart shuffle off: $ctx back in the list's order from ${_nowPlaying.value.uri}")
-        playSong(song, contextUri = ctx, order = plainOrder?.takeIf { it.first == ctx }?.second, positionMs = getCurrentPosition())
-        return true
-    }
 
     /** Shuffle as the player shows it (Spotify's, or the local queue's). */
     fun isShuffleOn(): Boolean = if (LocalPlayer.active.value) LocalPlayer.shuffled else boundState?.shuffle?.value == true
@@ -1771,12 +1651,6 @@ object SongPlayer {
     fun setShuffle(on: Boolean) {
         Haptics.toggle(on)
         if (LocalPlayer.active.value) { LocalPlayer.setShuffle(on); return }
-        if (AppShuffle.toggle(on)) return
-        setPageShuffle(on)
-    }
-
-    /** Spotify's own shuffle, set on the page (Myspoti's, [AppShuffle], keeps it off). */
-    internal fun setPageShuffle(on: Boolean) {
         shuffleWanted = on
         shuffleWantedUntil = SystemClock.elapsedRealtime() + SHUFFLE_HOLD_MS
         command { api.player.setShuffle(on) }
@@ -2142,26 +2016,6 @@ object SongPlayer {
         com.music.spotui.data.LibraryOutbox.flush()
     }
 
-    // ── Music video: Spotify's own clips are not played by this engine; the YouTube
-    // clips (MusicVideoController) are. These keep the player screen's contract. ──
-    data class VideoState(val available: Boolean = false, val on: Boolean = false, val ready: Boolean = false, val aspect: Float = 0f, val placed: Boolean = false)
-    private val _video = mutableStateOf(VideoState())
-    val video: State<VideoState> get() = _video
-
-    data class VideoSlot(val left: Float, val top: Float, val width: Float, val height: Float, val visible: android.graphics.RectF)
-    val videoSlot = mutableStateOf<VideoSlot?>(null)
-    @Volatile var videoSlotOwner: Any? = null
-    val videoFullscreen = mutableStateOf(false)
-
-    fun setVideo(on: Boolean) {
-        _video.value = _video.value.copy(on = false, ready = false)
-        videoFullscreen.value = false
-    }
-
-    val engineBounds = mutableStateOf<IntArray?>(null)
-
-    fun setVideoLayout(mode: String?, x: Float = 0f, y: Float = 0f, w: Float = 0f, h: Float = 0f, viewW: Float = 0f) {}
-
     // ── Spotify Connect ──
     data class ConnectDevice(val id: String, val name: String, val type: String, val isSelf: Boolean, val isActive: Boolean)
 
@@ -2438,44 +2292,6 @@ object SongPlayer {
                 sleepTrackId = null
                 _sleepEndsAt.value = null
                 pauseSilently()
-                return
-            }
-            main.postDelayed(this, 250)
-        }
-    }
-
-    /** The song playing is the last before Spotify's own picks (see [applyState]). */
-    @Volatile private var lastBeforeAutoplay = false
-
-    /**
-     * The song [lastSongWatch] just stopped, and until when it stays stopped: the page can start
-     * it again on the seek back to its start (measured: paused, then playing right after the
-     * seek). A play the user asks for meanwhile clears it ([play]).
-     */
-    private var stoppedUri = ""
-    private var stoppedUntil = 0L
-
-    /**
-     * Autoplay off: the last song before Spotify's picks is paused just before its end and put
-     * back at its start, so the player stays on it (as Spotify's own apps do) instead of moving
-     * on to a song only to pause it there (reported: a paused stranger with a blank cover). The
-     * pause after the fact in [applyState] stays for a song that slipped past this watch.
-     */
-    private val lastSongWatch = object : Runnable {
-        override fun run() {
-            // This phone's own playback only: a song another device plays (another install on the
-            // same account seen through Connect) is that device's to stop (seen 25/11: two apps
-            // both stopping one song, and the remote seek started it again).
-            if (!lastBeforeAutoplay || LocalPlayer.active.value || !isPlaying() || _activeDevice.value != null) return
-            val duration = getDuration()
-            if (duration > 0 && getCurrentPosition() >= duration - END_OF_TRACK_MARGIN_MS &&
-                !com.music.spotui.data.preferences.AutoplayPref.on) {
-                lastBeforeAutoplay = false
-                app.myspoti.host.android.Logbook.log("autoplay off: stopped at the end of the song, back to its start")
-                stoppedUri = _nowPlaying.value.uri
-                stoppedUntil = SystemClock.elapsedRealtime() + STOP_HOLD_MS
-                pauseSilently()
-                seekTo(0)
                 return
             }
             main.postDelayed(this, 250)

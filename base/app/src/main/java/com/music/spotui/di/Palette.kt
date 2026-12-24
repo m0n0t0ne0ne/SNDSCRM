@@ -25,6 +25,7 @@ class Palette {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Color>?) = size > 200
         })
         fun cachedSecond(imageUrl: String): Color? = colors["2|$imageUrl"]
+        fun cachedField(imageUrl: String): Color? = colors["f|$imageUrl"]
         fun cachedFirst(imageUrl: String): Color? = colors["1|$imageUrl"]
     }
 
@@ -75,6 +76,29 @@ class Palette {
                 override fun onLoadFailed(errorDrawable: Drawable?) { onColorExtracted(NEUTRAL) }
             })
     }
+    /** The one flat colour the player, the bottom bar and list headers take from a cover (see pickField). */
+    fun extractFieldFromCover(context: Context, imageUrl: String, onColorExtracted: (Color) -> Unit) {
+        val key = "f|$imageUrl"
+        colors[key]?.let { onColorExtracted(it); return }
+        Glide.with(context)
+            .asBitmap()
+            .load(imageUrl)
+            .override(COVER_DECODE_PX, COVER_DECODE_PX)
+            .disallowHardwareConfig()
+            .into(object : CustomTarget<Bitmap>() {
+                override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
+                    // No filters: Palette's own drop white, black and skin tones, which some covers are made of.
+                    Palette.from(resource).clearFilters().maximumColorCount(24).generate { palette ->
+                        val field = palette?.swatches?.map { com.music.spotui.ui.theme.Swatch(it.rgb, it.population) }
+                            ?.let { com.music.spotui.ui.theme.pickField(it) } ?: NEUTRAL
+                        colors[key] = field; onColorExtracted(field)
+                    }
+                }
+                override fun onLoadCleared(placeholder: Drawable?) {}
+                override fun onLoadFailed(errorDrawable: Drawable?) { onColorExtracted(NEUTRAL) }
+            })
+    }
+
     fun extractSecondColorFromCoverUrl(context: Context, imageUrl: String, onColorExtracted: (Color) -> Unit) {
         val key = "2|$imageUrl"
         colors[key]?.let { onColorExtracted(it); return }

@@ -245,13 +245,13 @@ private fun ArtistOverviewContent(
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(16.dp, 0.dp, 16.dp, 12.dp),
+                        .padding(24.dp, 0.dp, 24.dp, 12.dp),
                 ) {
                     com.music.spotui.ui.components.FitText(
                         text = displayName,
-                        fontSize = 54.sp,
+                        fontSize = 46.sp,
                         minSize = 26.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Light,
                         maxLines = 2,
                     )
                     if (overview.verified) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
@@ -278,7 +278,7 @@ private fun ArtistOverviewContent(
                     text = stringResource(R.string.monthly_listeners_text, compact),
                     color = AppText.copy(alpha = 0.7f),
                     fontSize = 14.sp,
-                    modifier = Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp),
+                    modifier = Modifier.padding(24.dp, 12.dp, 24.dp, 0.dp),
                 )
             }
         }
@@ -293,7 +293,7 @@ private fun ArtistOverviewContent(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp, 16.dp),
+                    .padding(24.dp, 16.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     overview.popularReleases.firstOrNull()?.let { latest ->
@@ -385,7 +385,7 @@ private fun ArtistOverviewContent(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
                         .clickable { navController.navigate(com.music.spotui.ui.navigation.likedByArtistRoute(overview.id, displayName)) }
-                        .padding(16.dp, 8.dp),
+                        .padding(24.dp, 8.dp),
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
@@ -413,7 +413,7 @@ private fun ArtistOverviewContent(
                     text = stringResource(R.string.artist_popular_tracks),
                     color = AppText,
                     style = com.music.spotui.ui.theme.AppType.Section,
-                    modifier = Modifier.padding(16.dp, 14.dp, 16.dp, 6.dp),
+                    modifier = Modifier.padding(24.dp, 14.dp, 24.dp, 6.dp),
                 )
             }
             val popular = tracks.take(if (showAllPopular) 10 else 5)
@@ -471,8 +471,8 @@ private fun ArtistOverviewContent(
             item {
                 Box(modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp, 4.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .padding(24.dp, 4.dp)
+                    .clip(RoundedCornerShape(6.dp))
                     .background(AppText.copy(alpha = 0.06f))
                 ) {
                     Column {
@@ -598,7 +598,7 @@ private fun PopularTrackRow(
                 onLongClick = onMore,
                 onClick = onPlay,
             )
-            .padding(16.dp, 6.dp),
+            .padding(24.dp, 6.dp),
     ) {
         Text(
             text = "${index + 1}",
@@ -662,7 +662,7 @@ private fun SectionHeader(title: String) {
         color = AppText,
         style = com.music.spotui.ui.theme.AppType.Section,
         maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-        modifier = Modifier.padding(16.dp, 28.dp, 16.dp, 10.dp),
+        modifier = Modifier.padding(24.dp, 30.dp, 24.dp, 12.dp),
     )
 }
 
@@ -704,7 +704,7 @@ private fun ReleaseRow(album: AlbumsModel, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.pressable(0.96f) { onClick() }
             .fillMaxWidth()
-            .padding(16.dp, 6.dp)
+            .padding(24.dp, 6.dp)
             ,
     ) {
         GlideImage(
@@ -741,7 +741,7 @@ private fun ReleaseRow(album: AlbumsModel, onClick: () -> Unit) {
 @Composable
 private fun ShowAllButton(onClick: () -> Unit) {
     Box(modifier = Modifier.pressable(0.96f) { onClick() }
-        .padding(16.dp, 10.dp, 16.dp, 4.dp)
+        .padding(24.dp, 10.dp, 24.dp, 4.dp)
         .clip(com.music.spotui.ui.theme.AppShapes.Pill)
         .border(1.dp, AppText.copy(alpha = 0.35f), com.music.spotui.ui.theme.AppShapes.Pill)
         
@@ -873,7 +873,7 @@ private fun ReleaseSectionHeader(title: String) {
         color = AppText,
         style = com.music.spotui.ui.theme.AppType.Section,
         maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-        modifier = Modifier.padding(16.dp, 22.dp, 16.dp, 10.dp),
+        modifier = Modifier.padding(24.dp, 24.dp, 24.dp, 10.dp),
     )
 }
 
@@ -885,7 +885,7 @@ private fun ReleaseFilterChip(label: String, selected: Boolean, onClick: () -> U
         modifier = Modifier.pressable(0.96f) { onClick() }
             .clip(RoundedCornerShape(50))
             .background(if (selected) com.music.spotui.ui.theme.AppAccent else tone(0xFF2A2A2A))
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 24.dp, vertical = 8.dp),
     ) {
         Text(
             text = label,

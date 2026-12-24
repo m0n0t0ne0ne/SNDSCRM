@@ -106,7 +106,7 @@ fun FindInListField(query: String, onQuery: (String) -> Unit, hint: String, modi
     val focus = remember { FocusRequester() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0x33FFFFFF)).padding(horizontal = 12.dp),
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Color(0x33FFFFFF)).padding(horizontal = 12.dp),
     ) {
         Icon(Icons.Default.Search, contentDescription = null, tint = AppText, modifier = Modifier.size(18.dp))
         BasicTextField(

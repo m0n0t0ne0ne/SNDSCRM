@@ -160,7 +160,7 @@ private fun StoryCard(story: BlendStory) {
         modifier = Modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(background)
             .padding(16.dp),
     ) {
@@ -199,7 +199,7 @@ private fun Members(group: BlendGroup) {
             item(key = "invite") {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.width(72.dp).clip(RoundedCornerShape(8.dp)).clickable { BlendInfo.share(context, link) },
+                    modifier = Modifier.width(72.dp).clip(RoundedCornerShape(6.dp)).clickable { BlendInfo.share(context, link) },
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(64.dp).clip(CircleShape).background(tone(0xFF2A2A2A))) {
                         Icon(Icons.Filled.Add, contentDescription = null, tint = AppText, modifier = Modifier.size(28.dp))

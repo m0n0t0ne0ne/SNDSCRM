@@ -116,7 +116,6 @@ fun SavedInSheet(
     com.music.spotui.ui.components.LookSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = tone(0xFF1A1A1A),
     ) {
         Column(modifier = Modifier.navigationBarsPadding().imePadding()) {
             Row(
@@ -166,7 +165,7 @@ fun SavedInSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(20.dp, 0.dp, 20.dp, 8.dp)
-                        .clip(RoundedCornerShape(8.dp)),
+                        .clip(RoundedCornerShape(6.dp)),
                 )
                 Row(modifier = Modifier.padding(20.dp, 0.dp, 20.dp, 8.dp)) {
                     Text(
@@ -202,7 +201,7 @@ fun SavedInSheet(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(48.dp)
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(RoundedCornerShape(6.dp))
                             .background(
                                 Brush.linearGradient(listOf(Color(0xFF4A39EA), Color(0xFF868AE1)))
                             ),
@@ -244,7 +243,7 @@ fun SavedInSheet(
                                     transition = CrossFade,
                                     modifier = Modifier
                                         .size(48.dp)
-                                        .clip(RoundedCornerShape(4.dp)),
+                                        .clip(RoundedCornerShape(6.dp)),
                                     model = pl.imageUrl,
                                     contentScale = ContentScale.Crop,
                                     failure = placeholder(R.drawable.placeholder),
@@ -295,7 +294,7 @@ private fun FolderRow(name: String, subtitle: String, onOpen: () -> Unit) {
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)).background(tone(0xFF333333)),
+            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)).background(tone(0xFF333333)),
         ) {
             Icon(Icons.Outlined.Folder, contentDescription = null, tint = AppMuted, modifier = Modifier.size(24.dp))
         }

@@ -4,7 +4,7 @@
 
 ## Changes
 
-- A modernized Classic look, and the SoundScream name and icon
+- An airy look of its own, with frosted glass and colours from the cover, and the SoundScream name and icon
 - Removed: the Immersive look, extension screens, music downloads, crossfade, donation prompts,
   onboarding pages and the app updater
 

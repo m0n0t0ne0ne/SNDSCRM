@@ -4,7 +4,6 @@
     <string name="immersive_detail_save">Guardar en la biblioteca</string>
     <string name="immersive_detail_unsave">Quitar de la biblioteca</string>
     <string name="immersive_detail_find">Buscar en la lista</string>
-    <string name="immersive_detail_smart_shuffle_on">Reproducción aleatoria inteligente activada: las recomendaciones se mezclan en la lista.</string>
     <string name="immersive_detail_more">Más</string>
     <string name="immersive_detail_less">Menos</string>
     <string name="immersive_detail_featured_on">Aparece en</string>

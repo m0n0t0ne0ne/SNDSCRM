@@ -74,7 +74,6 @@ import com.music.spotui.data.entity.SongsModel
 import com.music.spotui.di.SongPlayer
 import com.music.spotui.ui.navigation.albumRoute
 
-private val MenuSheetColor: androidx.compose.ui.graphics.Color get() = tone(0xFF282828)
 private val MenuIconColor: androidx.compose.ui.graphics.Color get() = AppMuted
 private val MenuGreen: Color get() = com.music.spotui.ui.theme.AppAccent
 
@@ -135,32 +134,58 @@ fun SongOptionsSheet(
     val downloadKey = episodeKey ?: song.spotifyTrackId
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 
-    ModalBottomSheet(
+    LookSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MenuSheetColor,
+        // The song's own colour when its cover was read already, the playing one's otherwise.
+        field = com.music.spotui.di.Palette.cachedField(song.coverUri) ?: com.music.spotui.ui.theme.Seam.field,
     ) {
         Column(modifier = Modifier.navigationBarsPadding().verticalScroll(rememberScrollState())) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(24.dp, 0.dp, 24.dp, 12.dp),
             ) {
                 GlideImage(
                     transition = CrossFade,
-                    modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)),
+                    modifier = Modifier.size(56.dp).clip(RoundedCornerShape(6.dp)),
                     model = song.coverUri,
                     contentScale = ContentScale.Crop,
                     contentDescription = "",
                 )
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(16.dp))
                 Column {
-                    Text(song.title, color = AppText, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(song.singer, color = MenuIconColor, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(song.title, color = AppText, fontFamily = com.music.spotui.ui.theme.AppSansTitle, fontSize = 23.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(song.singer, color = AppText.copy(alpha = .8f), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            HorizontalDivider(color = tone(0xFF3E3E3E), thickness = 0.5.dp)
-            Spacer(Modifier.height(8.dp))
 
+            // What is done most, one row at hand; the rest is listed under it.
+            Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
+                QuickAction(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.context_menu_add_to_playlist), enabled = hasId) { showSavedIn = true }
+                if (!nowPlaying) {
+                    QuickAction(Icons.AutoMirrored.Filled.PlaylistPlay, stringResource(R.string.context_menu_play_next), enabled = hasId) {
+                        playerViewModel.playNext(song)
+                        com.music.spotui.di.Haptics.confirm()
+                        toast(context.getString(R.string.context_menu_play_next))
+                        onDismiss()
+                    }
+                    QuickAction(Icons.AutoMirrored.Filled.QueueMusic, stringResource(R.string.context_menu_add_to_queue), enabled = hasId) {
+                        playerViewModel.addToQueue(song)
+                        com.music.spotui.di.Haptics.confirm()
+                        toast(context.getString(R.string.snackbar_added_to_queue))
+                        onDismiss()
+                    }
+                } else if (onOpenQueue != null) {
+                    QuickAction(Icons.AutoMirrored.Filled.QueueMusic, stringResource(R.string.context_menu_go_to_queue)) {
+                        onDismiss()
+                        onOpenQueue()
+                    }
+                }
+                QuickAction(Icons.Outlined.Share, stringResource(R.string.context_menu_share), enabled = hasId) {
+                    SpotifyCode.show(ShareTarget("spotify:track:${song.spotifyTrackId}", song.title, song.singer, song.coverUri))
+                    onDismiss()
+                }
+            }
             MenuRow(
                 icon = if (liked) null else Icons.Outlined.AddCircleOutline,
                 label = stringResource(if (liked) R.string.collection_liked_songs_title else R.string.aligned_curation_context_menu_item_add_to_liked_songs),
@@ -171,7 +196,6 @@ fun SongOptionsSheet(
                 toast(context.getString(if (liked) R.string.snackbar_removed_from_liked_songs else R.string.snackbar_added_to_liked_songs))
                 onDismiss()
             }
-            MenuRow(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.context_menu_add_to_playlist), enabled = hasId) { showSavedIn = true }
             // Copy into another playlist: one tap, one target, said out loud by the toast.
             MenuRow(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.context_menu_add_to_another_playlist), enabled = hasId) { showAddTo = true }
             // Only where a playlist is on screen (A11): the row disappears at once, the
@@ -180,25 +204,6 @@ fun SongOptionsSheet(
                 MenuRow(Icons.Outlined.Delete, stringResource(R.string.context_menu_remove_from_playlist), enabled = hasId) {
                     onDismiss()
                     onRemoveFromPlaylist()
-                }
-            }
-            if (!nowPlaying) {
-                MenuRow(Icons.AutoMirrored.Filled.PlaylistPlay, stringResource(R.string.context_menu_play_next), enabled = hasId) {
-                    playerViewModel.playNext(song)
-                    com.music.spotui.di.Haptics.confirm()
-                    toast(context.getString(R.string.context_menu_play_next))
-                    onDismiss()
-                }
-                MenuRow(Icons.AutoMirrored.Filled.QueueMusic, stringResource(R.string.context_menu_add_to_queue), enabled = hasId) {
-                    playerViewModel.addToQueue(song)
-                    com.music.spotui.di.Haptics.confirm()
-                    toast(context.getString(R.string.snackbar_added_to_queue))
-                    onDismiss()
-                }
-            } else if (onOpenQueue != null) {
-                MenuRow(Icons.AutoMirrored.Filled.QueueMusic, stringResource(R.string.context_menu_go_to_queue)) {
-                    onDismiss()
-                    onOpenQueue()
                 }
             }
             MenuRow(Icons.Outlined.Radio, stringResource(R.string.context_menu_go_to_song_radio), enabled = hasId) {
@@ -266,10 +271,6 @@ fun SongOptionsSheet(
             if (nowPlaying && song.url.startsWith("episode:")) {
                 MenuRow(Icons.Outlined.Speed, stringResource(R.string.playback_speed)) { showSpeed = true }
             }
-            MenuRow(Icons.Outlined.Share, stringResource(R.string.context_menu_share), enabled = hasId) {
-                SpotifyCode.show(ShareTarget("spotify:track:${song.spotifyTrackId}", song.title, song.singer, song.coverUri))
-                onDismiss()
-            }
             if (nowPlaying) {
                 val active = SongPlayer.sleepEndsAt.value != null
                 MenuRow(
@@ -293,6 +294,25 @@ private fun LikedBadge() {
     }
 }
 
+/** One of the actions at the top of the sheet: its icon over its name. */
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.QuickAction(icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val alpha = if (enabled) 1f else 0.4f
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .weight(1f)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 12.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = AppText.copy(alpha = alpha), modifier = Modifier.size(26.dp))
+        Spacer(Modifier.height(8.dp))
+        Text(label, color = AppText.copy(alpha = alpha * .84f), fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2,
+            overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
 @Composable
 private fun MenuRow(
     icon: ImageVector?,
@@ -309,7 +329,7 @@ private fun MenuRow(
             .fillMaxWidth()
             .height(56.dp)
             .then(if (enabled) Modifier.clickable { onClick() } else Modifier)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 24.dp),
     ) {
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
             when {
@@ -331,7 +351,7 @@ internal fun CreditsSheet(song: SongsModel, onDismiss: () -> Unit) {
         value = runCatching { app.myspoti.host.android.MyspotiRuntime.api.extras.credits("spotify:track:${song.spotifyTrackId}") }
             .getOrDefault(app.myspoti.api.Credits(emptyList()))
     }
-    LookSheet(onDismissRequest = onDismiss, containerColor = tone(0xFF282828), sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    LookSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             Text(stringResource(R.string.track_credits), color = AppText, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 modifier = Modifier.padding(20.dp, 8.dp))
@@ -352,7 +372,7 @@ internal fun CreditsSheet(song: SongsModel, onDismiss: () -> Unit) {
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 internal fun SpeedSheet(onDismiss: () -> Unit) {
-    LookSheet(onDismissRequest = onDismiss, containerColor = tone(0xFF282828)) {
+    LookSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             Text(stringResource(R.string.playback_speed), color = AppText, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 modifier = Modifier.padding(20.dp, 8.dp))

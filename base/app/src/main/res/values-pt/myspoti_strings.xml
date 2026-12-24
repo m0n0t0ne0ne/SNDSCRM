@@ -197,8 +197,6 @@
     <string name="local_folders_button">Pastas</string>
     <string name="local_folders_title">Pastas</string>
     <string name="local_folders_detail">Escolhe as pastas mostradas em Ficheiros locais. As apps de mensagens e as gravações começam ocultas.</string>
-    <string name="smart_shuffle_title">Reprodução aleatória inteligente</string>
-    <string name="smart_shuffle_on">Reprodução aleatória inteligente: as recomendações do Spotify juntam-se à playlist misturada.</string>
     <string name="track_sort_added">Data de adição</string>
     <string name="settings_title">Definições</string>
     <string name="settings_detail">Qualidade do som, transferências, dados, bateria e idioma</string>
@@ -255,8 +253,6 @@
     <string name="choose_artist">Escolha um artista</string>
     <string name="quality_streaming_wifi_title">Streaming por Wi-Fi</string>
     <string name="quality_streaming_cell_title">Streaming com dados móveis</string>
-    <string name="canvas_wifi_only">Canvas só no Wi-Fi</string>
-    <string name="canvas_wifi_only_detail">Os vídeos em loop tocam no Wi-Fi, nunca com dados móveis</string>
     <string name="playlist_delete_confirm">Eliminar «%1$s»? Pode ser restaurada na tua conta Spotify durante 90 dias.</string>
     <string name="playlist_saved">Playlist atualizada</string>
     <string name="go_to_profile">Ir para o perfil</string>
@@ -303,8 +299,6 @@
     </plurals>
     <string name="share_link">Partilhar ligação</string>
     <string name="share_as_image">Partilhar como imagem</string>
-    <string name="settings_autoplay_title">Reprodução automática</string>
-    <string name="settings_autoplay_detail">Quando a tua música acabar, continua com músicas semelhantes</string>
     <string name="settings_rotation_title">Rotação do ecrã</string>
     <string name="settings_rotation_portrait">Retrato</string>
     <string name="settings_rotation_auto">Automática</string>
@@ -416,8 +410,6 @@
     <string name="recommended_songs_from_songs">Com base no conteúdo desta playlist</string>
     <string name="recommended_songs_refresh">Atualizar</string>
     <string name="recommended_songs_add">Adicionar a esta playlist</string>
-    <string name="smart_shuffle_recommended">Recomendada pelo modo aleatório inteligente</string>
-    <string name="smart_shuffle_add">Adicionar a esta playlist</string>
     <string name="add_songs_title">Adicionar a esta playlist</string>
     <string name="add_songs_close">Fechar</string>
     <string name="add_songs_search_hint">Buscar músicas</string>
@@ -434,10 +426,6 @@
     <string name="lyrics_meaning_translate">Traduzir</string>
     <string name="lyrics_meaning_original">Ver original</string>
     <string name="lyrics_meaning_hint">Versos pontilhados: segure um para ler a explicação do Genius.</string>
-    <string name="clip_sound_song">Som: música</string>
-    <string name="clip_sound_clip">Som: clipe</string>
-    <string name="clip_sound_on_hint">Agora você ouve o som do clipe. A música continua em silêncio no Spotify e ainda conta.</string>
-    <string name="clip_sound_off_hint">Você ouve a música do Spotify de novo.</string>
     <string name="lyrics_word_sync_title">Palavra por palavra</string>
     <string name="lyrics_word_sync_on">Sincronia karaokê primeiro (LyricsPlus, lrc.red, Kugou)</string>
     <string name="lyrics_word_sync_off">Linha por linha, Spotify primeiro</string>
@@ -522,8 +510,6 @@
     <string name="duplicate_add_new">Adicionar as novas</string>
     <string name="duplicate_add_anyway">Adicionar mesmo assim</string>
     <string name="duplicate_dont_add">Não adicionar</string>
-    <string name="settings_music_video_title">Videoclipes</string>
-    <string name="settings_music_video_detail">O botão de vídeo no player e os clipes que começam sozinhos. Desativado: só áudio e Canvas.</string>
     <string name="downloads_need_source">Os downloads precisam de uma extensão de origem. Instale uma em Configurações, Extensões.</string>
     <string name="downloads_source_row_title">Origem dos downloads</string>
     <string name="downloads_source_row_on">Uma extensão fornece os arquivos. Toque para gerenciar as extensões.</string>

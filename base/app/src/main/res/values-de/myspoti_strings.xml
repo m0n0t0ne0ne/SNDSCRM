@@ -197,8 +197,6 @@
     <string name="local_folders_button">Ordner</string>
     <string name="local_folders_title">Ordner</string>
     <string name="local_folders_detail">Wähle die Ordner aus, die in Lokale Dateien angezeigt werden. Messenger-Apps und Aufnahmen sind zunächst ausgeblendet.</string>
-    <string name="smart_shuffle_title">Smart Shuffle</string>
-    <string name="smart_shuffle_on">Smart Shuffle: Spotify-Empfehlungen werden in die zufällige Playlist gemischt.</string>
     <string name="track_sort_added">Hinzugefügt am</string>
     <string name="settings_title">Einstellungen</string>
     <string name="settings_detail">Klangqualität, Downloads, Daten, Akku und Sprache</string>
@@ -255,8 +253,6 @@
     <string name="choose_artist">Künstler auswählen</string>
     <string name="quality_streaming_wifi_title">Streaming über WLAN</string>
     <string name="quality_streaming_cell_title">Streaming über mobile Daten</string>
-    <string name="canvas_wifi_only">Canvas nur im WLAN</string>
-    <string name="canvas_wifi_only_detail">Die Loop-Videos laufen im WLAN, nie über mobile Daten</string>
     <string name="playlist_delete_confirm">"%1$s" löschen? Sie kann innerhalb von 90 Tagen aus deinem Spotify-Konto wiederhergestellt werden.</string>
     <string name="playlist_saved">Playlist aktualisiert</string>
     <string name="go_to_profile">Zum Profil</string>
@@ -303,8 +299,6 @@
     </plurals>
     <string name="share_link">Link teilen</string>
     <string name="share_as_image">Als Bild teilen</string>
-    <string name="settings_autoplay_title">Autoplay</string>
-    <string name="settings_autoplay_detail">Wenn deine Musik endet, werden ähnliche Songs weitergespielt</string>
     <string name="settings_rotation_title">Bildschirmdrehung</string>
     <string name="settings_rotation_portrait">Hochformat</string>
     <string name="settings_rotation_auto">Automatisch</string>
@@ -416,8 +410,6 @@
     <string name="recommended_songs_from_songs">Basierend auf dem Inhalt dieser Playlist</string>
     <string name="recommended_songs_refresh">Aktualisieren</string>
     <string name="recommended_songs_add">Zu dieser Playlist hinzufügen</string>
-    <string name="smart_shuffle_recommended">Von Smart Shuffle empfohlen</string>
-    <string name="smart_shuffle_add">Zu dieser Playlist hinzufügen</string>
     <string name="add_songs_title">Zu dieser Playlist hinzufügen</string>
     <string name="add_songs_close">Schließen</string>
     <string name="add_songs_search_hint">Nach Songs suchen</string>
@@ -434,10 +426,6 @@
     <string name="lyrics_meaning_translate">Übersetzen</string>
     <string name="lyrics_meaning_original">Original anzeigen</string>
     <string name="lyrics_meaning_hint">Gepunktete Zeilen: halte eine gedrückt für die Erklärung von Genius.</string>
-    <string name="clip_sound_song">Ton: Song</string>
-    <string name="clip_sound_clip">Ton: Clip</string>
-    <string name="clip_sound_on_hint">Du hörst jetzt den Ton des Clips. Der Song läuft stumm auf Spotify weiter und zählt weiterhin.</string>
-    <string name="clip_sound_off_hint">Du hörst wieder den Spotify-Song.</string>
     <string name="lyrics_word_sync_title">Wort für Wort</string>
     <string name="lyrics_word_sync_on">Karaoke-Timing zuerst (LyricsPlus, lrc.red, Kugou)</string>
     <string name="lyrics_word_sync_off">Zeile für Zeile, Spotify zuerst</string>
@@ -522,8 +510,6 @@
     <string name="duplicate_add_new">Neue hinzufügen</string>
     <string name="duplicate_add_anyway">Trotzdem hinzufügen</string>
     <string name="duplicate_dont_add">Nicht hinzufügen</string>
-    <string name="settings_music_video_title">Musikvideos</string>
-    <string name="settings_music_video_detail">Die Videotaste im Player und Clips, die von selbst starten. Aus: nur Audio und Canvas.</string>
     <string name="downloads_need_source">Downloads brauchen eine Quell-Erweiterung. Installiere eine unter Einstellungen, Erweiterungen.</string>
     <string name="downloads_source_row_title">Download-Quelle</string>
     <string name="downloads_source_row_on">Eine Erweiterung liefert die Dateien. Tippen, um Erweiterungen zu verwalten.</string>

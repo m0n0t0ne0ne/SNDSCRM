@@ -63,7 +63,6 @@ import com.music.spotui.data.offline.episodeKeyOf
 import com.music.spotui.di.SongPlayer
 
 private val Accent: Color get() = com.music.spotui.ui.theme.AppAccent
-private val Sheet: Color get() = tone(0xFF1F1F1F)
 
 /** "episode:<id>" — an episode has no track id; the downloader and the library key on this. */
 val SongsModel.episodeKey: String? get() = episodeKeyOf(this)
@@ -76,7 +75,7 @@ val SongsModel.spotifyUri: String get() = "spotify:$url"
  * downloads, cancels or removes — as the button in the official row does.
  */
 @Composable
-fun EpisodeDownloadButton(song: SongsModel, size: Dp = 26.dp) {
+fun EpisodeDownloadButton(song: SongsModel, size: Dp = 26.dp, ink: Color = AppText.copy(alpha = 0.85f)) {
     val context = LocalContext.current
     val key = song.episodeKey ?: return
     val status = OfflineStore.statusOf(key)
@@ -94,7 +93,7 @@ fun EpisodeDownloadButton(song: SongsModel, size: Dp = 26.dp) {
         },
     ) {
         when (status) {
-            null -> Icon(Icons.Outlined.Download, stringResource(R.string.episode_download), tint = AppText.copy(alpha = 0.85f), modifier = Modifier.size(size))
+            null -> Icon(Icons.Outlined.Download, stringResource(R.string.episode_download), tint = ink, modifier = Modifier.size(size))
             else -> DownloadBadge(status, size = size)
         }
     }
@@ -118,7 +117,7 @@ fun EpisodeOptionsSheet(
     // The + / ✓ follows Spotify's library: ask once for this episode's saved state.
     androidx.compose.runtime.LaunchedEffect(song.url) { SongPlayer.requestSaved(song.spotifyUri) }
     val saved = SongPlayer.library[song.spotifyUri] == true
-    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss, containerColor = Sheet) {
+    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(20.dp, 4.dp, 20.dp, 16.dp)) {
                 GlideImage(
@@ -126,7 +125,7 @@ fun EpisodeOptionsSheet(
                     model = song.coverUri,
                     contentDescription = "",
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(52.dp).clip(RoundedCornerShape(4.dp)),
+                    modifier = Modifier.size(52.dp).clip(RoundedCornerShape(6.dp)),
                 )
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(song.title, color = AppText, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -246,7 +245,7 @@ fun speedLabel(speed: Double): String =
 @Composable
 fun PodcastSpeedSheet(onDismiss: () -> Unit) {
     val current = SongPlayer.speed.value
-    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss, containerColor = Sheet) {
+    com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 20.dp)) {
             Text(
                 stringResource(R.string.playback_speed),

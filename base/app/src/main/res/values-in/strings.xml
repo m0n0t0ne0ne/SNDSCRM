@@ -14,7 +14,6 @@
     <string name="notif_shuffle_disable_smart">Nonaktifkan pemutaran acak pintar</string>
     <string name="player_source_downloaded">Diunduh</string>
     <string name="energy_saver_title">Penghemat baterai</string>
-    <string name="energy_saver_summary">Canvas mati, video dan animasi lebih ringan</string>
     <string name="video_fullscreen_enter">Layar penuh</string>
     <string name="video_fullscreen_exit">Keluar dari layar penuh</string>
     <string name="playback_seek_description">Posisi pemutaran</string>

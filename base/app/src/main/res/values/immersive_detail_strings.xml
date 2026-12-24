@@ -5,7 +5,6 @@
     <string name="immersive_detail_save">Save to library</string>
     <string name="immersive_detail_unsave">Remove from library</string>
     <string name="immersive_detail_find">Find in list</string>
-    <string name="immersive_detail_smart_shuffle_on">Smart shuffle on: recommendations join the shuffled list.</string>
     <string name="immersive_detail_more">More</string>
     <string name="immersive_detail_less">Less</string>
     <string name="immersive_detail_featured_on">Featured on</string>

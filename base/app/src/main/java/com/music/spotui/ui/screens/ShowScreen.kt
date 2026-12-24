@@ -303,7 +303,7 @@ private fun FollowPill(following: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .height(32.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(if (following) AppText.copy(alpha = 0.12f) else Color.Transparent)
             .pressable(0.96f, onClick = onClick)
             .padding(horizontal = 16.dp),
@@ -387,7 +387,7 @@ private fun EpisodeRow(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 failure = placeholder(R.drawable.placeholder),
-                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(4.dp)),
+                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(6.dp)),
             )
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(

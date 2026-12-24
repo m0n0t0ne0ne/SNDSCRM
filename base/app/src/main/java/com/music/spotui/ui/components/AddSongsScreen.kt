@@ -133,7 +133,7 @@ fun AddSongsScreen(page: ContextPageModel, onClose: (added: Boolean) -> Unit) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(44.dp)
-                    .clip(RoundedCornerShape(8.dp)).background(tone(0xFF2A2A2A)).padding(horizontal = 12.dp),
+                    .clip(RoundedCornerShape(6.dp)).background(tone(0xFF2A2A2A)).padding(horizontal = 12.dp),
             ) {
                 Icon(Icons.Default.Search, contentDescription = null, tint = AppMuted, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(10.dp))
@@ -195,7 +195,7 @@ private fun AddSongRow(song: SongsModel, added: Boolean, onPlay: () -> Unit, onA
         modifier = Modifier.fillMaxWidth().clickable(onClick = onPlay).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
     ) {
         GlideImage(model = song.coverUri, contentDescription = null, contentScale = ContentScale.Crop, transition = CrossFade,
-            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)))
+            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)))
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
             Text(song.title, color = AppText, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {

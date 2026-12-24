@@ -45,24 +45,11 @@ object AudioRoute {
 
     /**
      * Back to the extensions after one song Spotify played for want of them: the local queue as it
-     * was after that song ([rest]: queued songs, list, song radio, in play order) from the song the
+     * was after that song ([rest]: queued songs, list, in play order) from the song the
      * engine moved on to ([targetId]); null when the engine went elsewhere (its own list is used then).
      */
     fun resumeList(rest: List<SongsModel>, targetId: String): List<SongsModel>? =
         rest.indexOfFirst { it.spotifyTrackId == targetId }.takeIf { it >= 0 }?.let { rest.drop(it) }
-
-    /**
-     * Whether the local queue goes on after its last song as Spotify does after a list or a song
-     * played alone (its song radio): a queue the extensions play ([fromExtensions]) whose last
-     * song has a Spotify id ([lastId]), without repeat all (it loops) and with autoplay on. Files
-     * of the device never do.
-     */
-    fun continues(fromExtensions: Boolean, lastId: String?, repeatAll: Boolean, autoplay: Boolean): Boolean =
-        fromExtensions && !repeatAll && autoplay && !lastId.isNullOrBlank()
-
-    /** The songs the queue goes on with: [radio]'s playable ones with an id, once each, none of [queued] again. */
-    fun continuation(radio: List<SongsModel>, queued: Collection<String>): List<SongsModel> =
-        radio.filter { it.spotifyTrackId.isNotBlank() && it.playable && it.spotifyTrackId !in queued }.distinctBy { it.spotifyTrackId }
 
     /**
      * Opens the stream an extension gave: [ask] answers it (`again`: the cached answer is dropped

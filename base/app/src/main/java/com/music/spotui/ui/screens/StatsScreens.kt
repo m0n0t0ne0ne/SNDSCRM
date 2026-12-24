@@ -143,7 +143,7 @@ internal fun SpotifyStatsTab(navController: NavController) {
                             itemsIndexed(top.artists, key = { _, a -> a.uri }) { i, a ->
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    modifier = Modifier.width(120.dp).clip(RoundedCornerShape(8.dp))
+                                    modifier = Modifier.width(120.dp).clip(RoundedCornerShape(6.dp))
                                         .clickable { navController.navigate(artistRoute(a.name, a.uri.substringAfterLast(':'))) },
                                 ) {
                                     com.music.spotui.ui.components.ProfileAvatar(
@@ -165,7 +165,7 @@ internal fun SpotifyStatsTab(navController: NavController) {
                         ) {
                             Text("${i + 1}", color = StatsSubtle, fontSize = 16.sp, modifier = Modifier.width(32.dp))
                             GlideImage(transition = CrossFade, model = spotifyImageUrl(t.album?.images?.best(160)?.url), contentDescription = null,
-                                contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)))
+                                contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)))
                             Column(Modifier.padding(start = 12.dp).weight(1f)) {
                                 Text(t.name, color = AppText, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(t.artists.joinToString(", ") { it.name }, color = StatsSubtle, fontSize = 12.sp,
@@ -339,7 +339,7 @@ private fun FriendRow(f: FriendActivity, now: Long, navController: NavController
         }
         f.trackImageUrl?.let { cover ->
             GlideImage(transition = CrossFade, model = spotifyImageUrl(cover.replaceFirst("http://", "https://")), contentDescription = null,
-                contentScale = ContentScale.Crop, modifier = Modifier.padding(start = 10.dp).size(44.dp).clip(RoundedCornerShape(4.dp)))
+                contentScale = ContentScale.Crop, modifier = Modifier.padding(start = 10.dp).size(44.dp).clip(RoundedCornerShape(6.dp)))
         }
     }
 }

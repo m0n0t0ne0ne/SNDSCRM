@@ -16,7 +16,6 @@
 
 
     <string name="energy_saver_title" tools:ignore="MissingTranslation">Économie d’énergie</string>
-    <string name="energy_saver_summary" tools:ignore="MissingTranslation">Canvas désactivés, vidéos et animations allégées</string>
     <string name="video_fullscreen_enter" tools:ignore="MissingTranslation">Plein écran</string>
     <string name="video_fullscreen_exit" tools:ignore="MissingTranslation">Quitter le plein écran</string>
     <string name="playback_seek_description" tools:ignore="MissingTranslation">Position de lecture</string>

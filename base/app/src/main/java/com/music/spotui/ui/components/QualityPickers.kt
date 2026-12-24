@@ -3,30 +3,22 @@ package com.music.spotui.ui.components
 import com.music.spotui.ui.theme.tone
 import com.music.spotui.ui.theme.AppText
 import com.music.spotui.ui.theme.AppMuted
-import com.music.spotui.ui.theme.AppAccent
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.myspoti.engine.R
@@ -85,27 +77,13 @@ private fun <T> QualityGroup(
     title: String, detail: String, options: List<Option<T>>, selected: T,
     onSelect: (T) -> Unit, modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth().selectableGroup()) {
-        Text(title, color = AppText, fontSize = 17.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-        Text(detail, color = AppMuted, fontSize = 13.sp,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp))
-        for (o in options) {
-            val on = o.value == selected
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                    .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(o.value) })
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-            ) {
-                RadioButton(selected = on, onClick = null, modifier = Modifier.padding(horizontal = 8.dp),
-                    colors = RadioButtonDefaults.colors(selectedColor = AppAccent, unselectedColor = AppMuted))
-                Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(stringResource(o.label), color = if (on) AppAccent else AppText, fontSize = 16.sp)
-                    Text(stringResource(o.detail), color = AppMuted, fontSize = 12.sp)
-                }
-            }
-        }
+    // The levels on one line, and under it what the chosen one means.
+    Column(modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp)) {
+        Text(title, color = AppText, fontSize = 17.sp, lineHeight = 22.sp, modifier = Modifier.padding(horizontal = PageMargin))
+        SettingChoice(options.map { it.value to stringResource(it.label) }, selected, onSelect = onSelect)
+        val chosen = options.firstOrNull { it.value == selected }
+        Text(if (chosen != null) stringResource(chosen.detail) else detail, color = AppMuted, fontSize = 14.sp, lineHeight = 18.sp,
+            modifier = Modifier.padding(horizontal = PageMargin))
     }
 }
 

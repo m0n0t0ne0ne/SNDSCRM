@@ -5,7 +5,6 @@
     <string name="immersive_detail_save">Ajouter à la bibliothèque</string>
     <string name="immersive_detail_unsave">Retirer de la bibliothèque</string>
     <string name="immersive_detail_find">Chercher dans la liste</string>
-    <string name="immersive_detail_smart_shuffle_on">Lecture aléatoire intelligente : des recommandations rejoignent la liste mélangée.</string>
     <string name="immersive_detail_more">Plus</string>
     <string name="immersive_detail_less">Moins</string>
     <string name="immersive_detail_featured_on">En featuring sur</string>

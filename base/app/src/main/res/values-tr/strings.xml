@@ -16,7 +16,6 @@
 
     <string name="player_source_downloaded">İndirildi</string>
     <string name="energy_saver_title">Pil tasarrufu</string>
-    <string name="energy_saver_summary">Canvas kapalı, daha hafif videolar ve animasyonlar</string>
     <string name="video_fullscreen_enter">Tam ekran</string>
     <string name="video_fullscreen_exit">Tam ekrandan çık</string>
     <string name="playback_seek_description">Oynatma konumu</string>

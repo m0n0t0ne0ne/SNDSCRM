@@ -224,8 +224,6 @@
     <string name="local_folders_button">Dossiers</string>
     <string name="local_folders_title">Dossiers</string>
     <string name="local_folders_detail">Choisis les dossiers affichés dans Fichiers locaux. Les applis de messagerie et les enregistrements sont masqués au départ.</string>
-    <string name="smart_shuffle_title">Lecture aléatoire intelligente</string>
-    <string name="smart_shuffle_on">Aléatoire intelligent : des recommandations Spotify se glissent dans la playlist mélangée.</string>
     <string name="track_sort_added">Date d\'ajout</string>
     <string name="settings_title">Réglages</string>
     <string name="settings_detail">Qualité du son, téléchargements, données, batterie et langue</string>
@@ -326,8 +324,6 @@
     <string name="choose_artist">Choisir un artiste</string>
     <string name="quality_streaming_wifi_title">Streaming en Wi-Fi</string>
     <string name="quality_streaming_cell_title">Streaming en données mobiles</string>
-    <string name="canvas_wifi_only">Canvas en Wi-Fi uniquement</string>
-    <string name="canvas_wifi_only_detail">Les vidéos en boucle passent en Wi-Fi, jamais en données mobiles</string>
     <string name="playlist_delete_confirm">Supprimer « %1$s » ? Elle peut être restaurée depuis votre compte Spotify pendant 90 jours.</string>
     <string name="playlist_saved">Playlist mise à jour</string>
     <string name="go_to_profile">Voir le profil</string>
@@ -375,8 +371,6 @@
     </plurals>
     <string name="share_link">Partager le lien</string>
     <string name="share_as_image">Partager en image</string>
-    <string name="settings_autoplay_title">Lecture automatique</string>
-    <string name="settings_autoplay_detail">Quand votre musique se termine, continuer avec des titres similaires</string>
     <string name="settings_crossfade_title">Fondu enchaîné</string>
     <string name="settings_crossfade_detail">Les morceaux issus d\'extensions, de téléchargements et de fichiers locaux se chevauchent : la fin de l\'un s\'efface pendant que le suivant monte. Les flux Spotify ne peuvent pas se chevaucher (un seul flux audio) : ils s\'effacent puis remontent seulement.</string>
     <string name="settings_crossfade_off">Désactivé</string>
@@ -457,8 +451,6 @@
     <string name="recommended_songs_from_songs">Selon le contenu de cette playlist</string>
     <string name="recommended_songs_refresh">Actualiser</string>
     <string name="recommended_songs_add">Ajouter à cette playlist</string>
-    <string name="smart_shuffle_recommended">Recommandé par la lecture aléatoire intelligente</string>
-    <string name="smart_shuffle_add">Ajouter à cette playlist</string>
     <string name="add_songs_title">Ajouter à cette playlist</string>
     <string name="add_songs_close">Fermer</string>
     <string name="add_songs_search_hint">Rechercher des titres</string>
@@ -475,10 +467,6 @@
     <string name="lyrics_meaning_translate">Traduire</string>
     <string name="lyrics_meaning_original">Voir l’original</string>
     <string name="lyrics_meaning_hint">Lignes en pointillé : maintiens-en une pour lire l’explication de Genius.</string>
-    <string name="clip_sound_song">Son : morceau</string>
-    <string name="clip_sound_clip">Son : clip</string>
-    <string name="clip_sound_on_hint">Tu entends maintenant le son du clip. Le morceau continue en silencieux sur Spotify et compte toujours.</string>
-    <string name="clip_sound_off_hint">Tu entends de nouveau le morceau Spotify.</string>
     <string name="lyrics_word_sync_title">Mot par mot</string>
     <string name="lyrics_word_sync_on">Synchro karaoké d’abord (LyricsPlus, lrc.red, Kugou)</string>
     <string name="lyrics_word_sync_off">Ligne par ligne, Spotify d’abord</string>
@@ -527,8 +515,6 @@
     <string name="duplicate_add_new">Ajouter les nouveaux</string>
     <string name="duplicate_add_anyway">Ajouter quand même</string>
     <string name="duplicate_dont_add">Ne pas ajouter</string>
-    <string name="settings_music_video_title">Clips vidéo</string>
-    <string name="settings_music_video_detail">Le bouton vidéo du lecteur et les clips qui démarrent seuls. Désactivé : audio et Canvas uniquement.</string>
     <string name="downloads_need_source">Les téléchargements ont besoin d\'une extension source. Installez-en une dans Réglages, Extensions.</string>
     <string name="downloads_source_row_title">Source des téléchargements</string>
     <string name="downloads_source_row_on">Une extension fournit les fichiers. Touchez pour gérer les extensions.</string>

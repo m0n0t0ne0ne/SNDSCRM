@@ -103,7 +103,6 @@ fun SupporterSheet(onDismiss: () -> Unit) {
     LookSheet(
         onDismissRequest = onDismiss,
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = tone(0xFF282828),
     ) {
         Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -149,8 +148,8 @@ fun SupporterSheet(onDismiss: () -> Unit) {
                     val name = stringResource(accentName(a))
                     Image(
                         painterResource(iconMark(a)), contentDescription = name,
-                        modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(tone(0xFF121212))
-                            .then(if (selected) Modifier.border(3.dp, AppText, RoundedCornerShape(14.dp)) else Modifier)
+                        modifier = Modifier.size(52.dp).clip(RoundedCornerShape(6.dp)).background(tone(0xFF121212))
+                            .then(if (selected) Modifier.border(3.dp, AppText, RoundedCornerShape(6.dp)) else Modifier)
                             .pressable(0.92f) { SupportReminder.setIcon(context, a) },
                     )
                 }
