@@ -93,6 +93,12 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
     @Volatile private var adMuteTries = 0
     /** A pause asked through [pause]; it holds until playback is asked for again, never expires. */
     @Volatile private var pausedByUser = false
+        set(value) { field = value; if (!value) playedOrAsked = true }
+    /**
+     * Something played, or was asked to, since the app started. Until then a song paused at its end
+     * was left there, it did not get stuck: opening the app must not start the next one.
+     */
+    @Volatile private var playedOrAsked = false
     /**
      * The song before an ad the user paused during, got past by a reload with nothing resumed (see
      * the watcher): the user's next [resume] plays on from it when the new page has no song of its own.
@@ -997,7 +1003,7 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
             val waiting = media != null && (media.paused || media.readyState in 0 until HAVE_FUTURE_DATA)
             _stalled.value = stillSince != 0L && (waiting || now - stillSince >= WATCH_TICK_MS)
             val silent = silentSince != 0L && now - silentSince >= SILENT_MS
-            val reason = s?.let { stallOf(it, now, pausedByUser) } ?: (if (silent) SILENT else null)
+            val reason = s?.let { stallOf(it, now, userPaused = pausedByUser || !playedOrAsked) } ?: (if (silent) SILENT else null)
             if (repairsHeld()) { key = null; attempts = 0; continue }
             // A song heard again: a reload for a stale token may be tried again from the first gap.
             if (playingHere && moved) authReloads = 0
@@ -1640,6 +1646,7 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
         afterAutoplay(repeatBefore, s)
         val shown = s?.let { followRepeat(it, repeatBefore) }
         lastTrackState = shown
+        if (s?.item != null && !s.isPaused && !remoteActive) playedOrAsked = true
         _state.value = shown
         // A song plays, the user's pause over: nothing left to play on from after a paused ad.
         if (s?.item != null && !s.isPaused && !pausedByUser) { onwardAfterPausedAd = null; pickAfterPause = null }

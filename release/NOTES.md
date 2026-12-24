@@ -1,7 +1,4 @@
-- **New player art:** the cover stays crisp for longer, then fades into soft patches of its own colours. Songs and podcasts both have it.
-- **Easier to read:** the header and the controls each turn black or white to suit the cover.
-
-The player art is adapted from [BitChord](https://github.com/TeamBitChord/BitChord) (GPL-3.0).
+- **Fixed:** opening the app no longer starts the next song by itself when the last one was paused at its very end.
 
 **Install:** download `SoundScream.apk` and install it over your current copy. It's built for arm64 phones.
 
