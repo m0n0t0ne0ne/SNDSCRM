@@ -33,7 +33,7 @@ Read `docs/SOUNDSCREAM.md` before changing anything.
 ## Rules
 
 - Ask the owner before pushing, and before any release.
-- Classic look only. No extensions UI, music downloads, donation prompts, auto update check,
+- The Seam look only (over the Classic screens). No extensions UI, music downloads, donation prompts, auto update check,
   crossfade or look picker. The owner doesn't want lyrics changes.
 - Only bring over upstream Myspoti changes that improve playback.
 - Never commit a signing key (`*.keystore`, `*.jks`, `*.keystore.b64`). The repository is public.
